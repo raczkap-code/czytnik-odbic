@@ -354,6 +354,10 @@ namespace CzytnikOdbic
         bool zajety;
         DateTime? ostatnieSzukanie, nastepnaKontrola, ostatniaAktualizacja;
         readonly HashSet<string> zgloszoneKonflikty = new HashSet<string>();
+        DateTime? ostatniRaport;
+        string ostatniStanRaportu;
+        bool bladRaportuZgloszony;
+        int? zdarzenWczoraj;
 
         public Zasobnik(Ustawienia ust)
         {
@@ -379,6 +383,7 @@ namespace CzytnikOdbic
             serwis.DropDownItems.Add("Test czytników", null, (s, e) => Bezpiecznie(() => Diagnostyka.Test(u)));
             serwis.DropDownItems.Add("Zrzut surowych zdarzeń...", null, (s, e) => Bezpiecznie(() => Diagnostyka.Surowe(u, czytniki)));
             serwis.DropDownItems.Add("Zapomnij czytniki i wyszukaj od nowa", null, (s, e) => ZapomnijCzytniki());
+            serwis.DropDownItems.Add("Wyślij raport teraz", null, (s, e) => WyslijRaport("recznie", true));
             serwis.DropDownItems.Add("Otwórz dziennik", null, (s, e) => { if (File.Exists(Dziennik.Plik)) Process.Start("notepad.exe", "\"" + Dziennik.Plik + "\""); });
             menu.Items.Add(serwis);
             menu.Items.Add("Sprawdź aktualizacje teraz", null, (s, e) => SprawdzAktualizacje(true));
@@ -624,6 +629,7 @@ namespace CzytnikOdbic
                     if ((DateTime.Now - pierwszaProba[klucz]).TotalHours < u.CzekajGodz || pol.Count == 0) return;
                 }
                 var wiersze = ZbierzWiersze(pol, dzien, dzien);
+                if (dzien == wczoraj) zdarzenWczoraj = wiersze.Count;
                 if (wiersze.Count > 0)
                 {
                     string plik = Sdk.ZapiszPlik(wiersze, Sdk.NazwaPliku(dzien, dzien), u.FolderPlikow);
@@ -658,6 +664,14 @@ namespace CzytnikOdbic
                 else if (ok == wsz) Stan(string.Format("działa {0}/{1} ({2:HH:mm})", ok, wsz, DateTime.Now), ikZiel);
                 else if (ok == 0) Stan("brak połączenia z czytnikami", ikCzer);
                 else Stan("brak: " + string.Join(", ", czytniki.Where(c => !c.Ok).Select(c => c.Nazwa)), ikPom);
+
+                // raport: po starcie, co 4 godziny i przy zmianie stanu
+                string sygnatura = StanRaportu().Item1 + "|" + string.Join(",", czytniki.Where(c => !c.Ok && c.BrakOd.HasValue && (DateTime.Now - c.BrakOd.Value).TotalMinutes >= 15).Select(c => c.Id));
+                if (!ostatniRaport.HasValue || (DateTime.Now - ostatniRaport.Value).TotalHours >= 4 || sygnatura != ostatniStanRaportu)
+                {
+                    ostatniStanRaportu = sygnatura;
+                    WyslijRaport(!ostatniRaport.HasValue ? "start" : "kontrola", false);
+                }
 
                 if (recznie)
                 {
@@ -702,6 +716,51 @@ namespace CzytnikOdbic
             }
             else if (zalegle && (DateTime.Now - start).TotalMinutes >= u.OpoznienieMin && !pierwszaProba.ContainsKey(wczoraj))
                 Kontrola(false, false);
+        }
+
+        // ---------- raporty do arkusza monitoringu ----------
+        Tuple<string, string> StanRaportu()
+        {
+            var problemy = new List<string>();
+            if (czytniki.Count == 0) problemy.Add("nie znaleziono czytników");
+            foreach (var c in czytniki.Where(c => !c.Ok && c.BrakOd.HasValue && (DateTime.Now - c.BrakOd.Value).TotalMinutes >= 15))
+                problemy.Add("brak połączenia z: " + c.Nazwa + " (od " + c.BrakOd.Value.ToString("dd.MM HH:mm") + ")");
+            var ost = OstatniDzien();
+            var wczoraj = DateTime.Today.AddDays(-1);
+            if ((DateTime.Now - start).TotalMinutes > u.OpoznienieMin + 15 && (!ost.HasValue || ost.Value < wczoraj))
+                problemy.Add("nie pobrano odbić za " + (ost.HasValue ? ost.Value.AddDays(1).ToString("dd.MM") : "wczoraj") + (ost.HasValue && ost.Value.AddDays(1) < wczoraj ? " - " + wczoraj.ToString("dd.MM") : ""));
+            return Tuple.Create(problemy.Count == 0 ? "OK" : "PROBLEM", string.Join("; ", problemy));
+        }
+
+        void WyslijRaport(string powod, bool recznie)
+        {
+            string adres = (u.AdresRaportow ?? "").Trim();
+            if (adres.Length == 0 || adres.Equals("brak", StringComparison.OrdinalIgnoreCase))
+            {
+                if (recznie) Program.Okno("Wysyłanie raportów jest wyłączone w ustawieniach.", MessageBoxIcon.Warning);
+                return;
+            }
+            ostatniRaport = DateTime.Now;
+            var st = StanRaportu();
+            var ost = OstatniDzien();
+            string json = Raporty.Zbuduj(u, czytniki, st.Item1, st.Item2, ost.HasValue ? ost.Value.ToString("yyyy-MM-dd") : "", zdarzenWczoraj, powod);
+            var ui = SynchronizationContext.Current;
+            Raporty.Wyslij(adres, json, (ok, wynik) =>
+            {
+                if (ok)
+                {
+                    if (bladRaportuZgloszony) Dziennik.Log("Raport wyslany ponownie poprawnie");
+                    bladRaportuZgloszony = false;
+                }
+                else if (!bladRaportuZgloszony || recznie)
+                {
+                    Dziennik.Log("Nie udalo sie wyslac raportu: " + wynik);
+                    bladRaportuZgloszony = true;
+                }
+                if (recznie && ui != null)
+                    ui.Post(_ => Program.Okno(ok ? "Raport wysłany do arkusza monitoringu.\nStan: " + st.Item1 + (st.Item2.Length > 0 ? " - " + st.Item2 : "")
+                                                 : "Nie udało się wysłać raportu:\n" + wynik, ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning), null);
+            });
         }
 
         // ---------- pobieranie reczne ----------

@@ -11,14 +11,14 @@ using System.Text;
 [assembly: AssemblyTitle("Czytnik odbic")]
 [assembly: AssemblyProduct("Czytnik odbic")]
 [assembly: AssemblyDescription("Odczyt odbic kart z czytnikow Suprema (BioStar 1) bez programu BioStar")]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyFileVersion("2.3.0.0")]
 
 namespace CzytnikOdbic
 {
     static class Wer
     {
-        public const string Wersja = "2.2";
+        public const string Wersja = "2.3";
         public const string Data = "2026-12-14";
         public static readonly string Folder = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
     }
@@ -52,6 +52,8 @@ namespace CzytnikOdbic
     {
         public const string DomyslneZrodlo = "https://raw.githubusercontent.com/raczkap-code/czytnik-odbic/main/wydania";
         public const string DomyslneHaslo = "";
+        public const string DomyslneRaporty = "https://script.google.com/macros/s/AKfycbxK-b_on86iiIVOvACWoJTUbCKRnfJTKNZPThMsk8EhV_g4xy-FUFxXmBDJFaHaJ3w/exec";
+        public const string KluczRaportu = "CzytnikOdbic-raport-2026";   // musi byc taki sam jak KLUCZ w skrypcie monitoringu
         public static readonly string Plik = Path.Combine(Wer.Folder, "ustawienia.ini");
 
         public string Lokalizacja = "";
@@ -65,6 +67,7 @@ namespace CzytnikOdbic
         public double CzekajGodz = 2;
         public string ZrodloAktualizacji = DomyslneZrodlo;
         public string HasloAktualizacji = DomyslneHaslo;
+        public string AdresRaportow = DomyslneRaporty;
         public Dictionary<string, string> Nazwy = new Dictionary<string, string>();
 
         public static Ustawienia Wczytaj()
@@ -109,6 +112,7 @@ namespace CzytnikOdbic
             if (o.TryGetValue("CzekajNaCzytnikGodz", out w) && double.TryParse(w.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out d)) u.CzekajGodz = d;
             if (o.TryGetValue("ZrodloAktualizacji", out w) && w.Length > 0) u.ZrodloAktualizacji = w;
             if (o.TryGetValue("HasloAktualizacji", out w) && w.Length > 0) u.HasloAktualizacji = w;
+            if (o.TryGetValue("AdresRaportow", out w) && w.Length > 0) u.AdresRaportow = w;
             if (string.IsNullOrWhiteSpace(u.FolderPlikow))
                 u.FolderPlikow = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Odbicia");
             u.FolderPlikow = Environment.ExpandEnvironmentVariables(u.FolderPlikow);

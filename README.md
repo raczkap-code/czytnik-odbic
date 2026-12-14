@@ -35,3 +35,9 @@ C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe /target:winexe /platform:x
 Instalator: NSIS (`makensis -DWERSJA=X.Y instalator\Instalator.nsi`). W folderze `instalator\pliki` muszą być:
 `CzytnikOdbic.exe`, `BS_SDK.dll`, `libeay32.dll`, `ssleay32.dll` (OpenSSL 1.0.2u, 32-bit), `WERSJE.txt`, `Instrukcja.pdf`.
 Biblioteki DLL nie są przechowywane w repozytorium.
+
+## Monitoring placówek
+
+Programy wysyłają raporty stanu (bez odbić i numerów kart) do arkusza Google przez skrypt
+[`monitoring/Monitoring-Kod.gs`](monitoring/Monitoring-Kod.gs) wdrożony jako aplikacja internetowa.
+Arkusz ma zakładki „Stan placówek” i „Raporty”; codziennie o 7:00 przychodzi e-mail z listą problemów.

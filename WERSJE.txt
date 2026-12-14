@@ -1,6 +1,14 @@
 Czytnik odbic - historia wersji
 ================================
 
+2.3 (2026-12-14)
+- Raporty stanu do arkusza monitoringu (Google): po starcie, co 4 godziny i przy zmianie stanu
+  (czytnik nie dziala od 15 minut, brak pliku za wczoraj). Wysylane sa tylko dane techniczne:
+  placowka, komputer, wersja, stan czytnikow, ostatni pobrany dzien, liczba zdarzen, bledy
+  i ostatnie wpisy dziennika - bez odbic i numerow kart.
+- Menu Serwis -> "Wyslij raport teraz".
+- Ustawienie AdresRaportow w ustawienia.ini ('brak' wylacza raporty).
+
 2.2 (2026-12-14)
 - Aktualizacje z GitHuba (github.com/raczkap-code/czytnik-odbic, folder wydania) - domyslne zrodlo, bez hasla.
   Usunieto haslo do Nextclouda z programu.
