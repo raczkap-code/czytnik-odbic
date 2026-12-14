@@ -1,0 +1,69 @@
+Czytnik odbic - historia wersji
+================================
+
+2.2 (2026-12-14)
+- Aktualizacje z GitHuba (github.com/raczkap-code/czytnik-odbic) - domyslne zrodlo, bez hasla.
+  Usunieto haslo do Nextclouda z programu.
+- Instrukcja obslugi (Instrukcja.pdf): w folderze programu, w menu Start i w menu programu
+  ("Instrukcja obslugi"); aktualizowana razem z programem.
+- Instalator sam zatrzymuje stara wersje (PowerShell), usuwa jej autostart i ustawia autostart
+  nowej - niezaleznie od pola "Uruchom program" na koncu instalacji.
+
+2.1 (2026-12-14)
+- Instalator w jednym pliku (CzytnikOdbic-Instalator-v2.1.exe): kopiuje program i biblioteki,
+  sprawdza .NET Framework (w razie braku pobiera go od Microsoftu), dodaje autostart, skrot
+  w menu Start i wpis w "Aplikacje i funkcje" (odinstalowanie). Nie wymaga uprawnien administratora.
+- Instalacja cicha dla wielu komputerow: CzytnikOdbic-Instalator-v2.1.exe /S
+- Program: opcja /cicho dla /instaluj i /odinstaluj (bez komunikatow).
+
+2.0 (2026-12-14)
+- Program przepisany na C# - jeden plik CzytnikOdbic.exe (.NET Framework 4.8, wbudowany w Windows 10/11).
+  Nie potrzebuje PowerShella, skryptow .ps1 ani .bat.
+- Instalacja: CzytnikOdbic.exe /instaluj (autostart przez rejestr uzytkownika, bez uprawnien administratora).
+  Automatycznie zatrzymuje i usuwa z autostartu stara wersje (PowerShell). Ustawienia, czytniki.txt i stan.txt
+  ze starej wersji sa uzywane dalej.
+- Diagnostyka w oknie zamiast konsoli: menu -> Serwis -> Test czytnikow / Zrzut surowych zdarzen.
+- Aktualizacje (Nextcloud, plik, folder) podmieniaja plik exe i uruchamiaja program ponownie.
+- Odinstalowanie: CzytnikOdbic.exe /odinstaluj
+
+1.6 (2026-12-14)
+- Automatyczne aktualizacje z udostepnionego folderu Nextcloud UM Bytom (domyslnie wlaczone):
+  program co 12 godzin (i 2 minuty po starcie) sprawdza, czy jest nowsza paczka
+  Czytnik-odbic-vX.Y.zip, pobiera ja, instaluje i uruchamia sie ponownie.
+- Nowe w menu: "Sprawdz aktualizacje teraz".
+- W oknie Ustawienia: haslo do zrodla aktualizacji; 'brak' wylacza aktualizacje.
+
+1.5 (2026-12-11)
+- Okno ustawien (menu -> Ustawienia..., otwiera sie tez przy instalacji i przy pierwszym
+  uruchomieniu): nazwa przedszkola, folder na pliki, czytniki ze sprawdzaniem adresu,
+  automatyczne wyszukiwanie, nazwy czytnikow, zrodlo aktualizacji.
+- Tylko jedna kopia programu na calym komputerze (rowniez przy kilku uzytkownikach).
+- Aktualizacja z pliku (menu -> Aktualizuj z pliku...) oraz automatyczna - raz na dobe
+  ze zrodla aktualizacji (folder sieciowy albo adres https). Poprzednie pliki trafiaja
+  do folderu poprzednia_wersja. Ustawienia, czytniki i biblioteki DLL nie sa zmieniane.
+- Paczka nie zawiera juz pliku ustawienia.ini - mozna ja bezpiecznie wypakowac na istniejaca
+  instalacje. Brak pliku = ustawienia domyslne; plik tworzy okno Ustawienia.
+
+1.4 (2026-12-11)
+- Poprawka: nieistniejacy "Czytnik 1" (ID 0) dopisany przez blad wersji 1.0/1.1 jest teraz pomijany.
+- Nowe w menu: "Zapomnij czytniki i wyszukaj od nowa" (np. po wymianie czytnika).
+
+1.3 (2026-12-11)
+- Program nie wstrzymuje sie juz, gdy dziala BioStar - pracuje normalnie.
+  Gdy nie moze polaczyc sie z czytnikiem, a BioStar dziala, zapisuje to w dzienniku.
+
+1.2 (2026-12-11)
+- Poprawka: program przy zegarze konczyl sie bledem "The property 'Text' cannot be found"
+  (konflikt nazwy zmiennej ikony - PowerShell nie rozroznia wielkosci liter).
+
+1.1 (2026-12-11)
+- Poprawka: Pobierz-Odbicia -Test konczyl sie bledem (konflikt nazwy zmiennej z opcja -Surowe).
+- Poprawka: gdy wyszukiwanie UDP nic nie znalazlo, pokazywal sie pusty wiersz "znaleziony przez UDP".
+
+1.0 (2026-12-11)
+- Program przy zegarze (Czytnik-Tray): pilnowanie zegara czytnikow (zanik pradu,
+  zmiana czasu letni/zimowy), codzienne pobieranie odbic z nadrabianiem zaleglosci.
+- Automatyczne wykrywanie czytnikow w sieci (UDP + adresy z ustawien), obsluga kilku czytnikow.
+- Plik dzienny w formacie eksportu BioStara, np. 9grudzien2026.csv.
+- Rozpoznane zdarzenia: Verify Success(Card Only), Socket Connected, Socket Disconnected.
+- Narzedzie serwisowe Pobierz-Odbicia (-Test, -Surowe, -Od/-Do).

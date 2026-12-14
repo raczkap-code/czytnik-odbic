@@ -1,0 +1,5 @@
+# biblioteki DLL (BS_SDK.dll - wlasnosc Suprema) i pliki wynikowe nie trafiaja do repozytorium
+*.dll
+*.exe
+*.zip
+instalator/pliki/
