@@ -1,6 +1,16 @@
 Czytnik odbic - historia wersji
 ================================
 
+2.4 (2026-12-14)
+- Ochrona przed cofnieta data na komputerze (np. do ksiegowania wstecz):
+  * program sprawdza godzine w internecie (co godzine) i porownuje z zegarem Windows,
+  * bez internetu pamieta najpozniejszy widziany czas (najpozniejszy_czas.txt),
+  * gdy data komputera jest zla: zegara czytnika nie zmienia (albo ustawia go wg czasu
+    z internetu), nie pobiera automatycznie zlego dnia, pokazuje pomaranczowa kropke
+    i dymek, wpisuje UWAGE do dziennika i zglasza problem w raporcie monitoringu,
+  * czytnika z prawidlowa data nigdy nie cofa o wiecej niz 15 minut (poza zmiana czasu
+    zimowy/letni).
+
 2.3 (2026-12-14)
 - Raporty stanu do arkusza monitoringu (Google): po starcie, co 4 godziny i przy zmianie stanu
   (czytnik nie dziala od 15 minut, brak pliku za wczoraj). Wysylane sa tylko dane techniczne:

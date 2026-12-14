@@ -11,14 +11,14 @@ using System.Text;
 [assembly: AssemblyTitle("Czytnik odbic")]
 [assembly: AssemblyProduct("Czytnik odbic")]
 [assembly: AssemblyDescription("Odczyt odbic kart z czytnikow Suprema (BioStar 1) bez programu BioStar")]
-[assembly: AssemblyVersion("2.3.0.0")]
-[assembly: AssemblyFileVersion("2.3.0.0")]
+[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyFileVersion("2.4.0.0")]
 
 namespace CzytnikOdbic
 {
     static class Wer
     {
-        public const string Wersja = "2.3";
+        public const string Wersja = "2.4";
         public const string Data = "2026-12-14";
         public static readonly string Folder = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
     }
@@ -159,6 +159,7 @@ namespace CzytnikOdbic
         public string Zgloszono = "";       // "" = nic nie zgloszono, "brak" lub adres IP
         public string Info = "jeszcze nie sprawdzany";
         public bool OstrzezonoGodziny;
+        public bool OstrzezonoWstecz;
     }
 
     static class Rejestr

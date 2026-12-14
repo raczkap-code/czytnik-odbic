@@ -29,7 +29,7 @@ Nowa wersja X.Y = trzy zmiany w folderze `wydania`:
 Program: C# dla .NET Framework 4.x (wbudowany w Windows 10/11), 32-bit (wymaga tego `BS_SDK.dll`).
 
 ```
-C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe /target:winexe /platform:x86 /optimize+ /out:CzytnikOdbic.exe /r:System.Management.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll src\Rdzen.cs src\Okna.cs src\Program.cs src\Raporty.cs
+C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe /target:winexe /platform:x86 /optimize+ /out:CzytnikOdbic.exe /r:System.Management.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll src\Rdzen.cs src\Okna.cs src\Program.cs src\Raporty.cs src\Zegar.cs
 ```
 
 Instalator: NSIS (`makensis -DWERSJA=X.Y instalator\Instalator.nsi`). W folderze `instalator\pliki` muszą być:

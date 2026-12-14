@@ -355,6 +355,8 @@ namespace CzytnikOdbic
         DateTime? ostatnieSzukanie, nastepnaKontrola, ostatniaAktualizacja;
         readonly HashSet<string> zgloszoneKonflikty = new HashSet<string>();
         DateTime? ostatniRaport;
+        ZaufanyCzas.Ocena czas = new ZaufanyCzas.Ocena { PcWiarygodny = true };
+        string zgloszonyProblemZegara = "";
         string ostatniStanRaportu;
         bool bladRaportuZgloszony;
         int? zdarzenWczoraj;
@@ -549,11 +551,28 @@ namespace CzytnikOdbic
         static void RozlaczWszystkie(Dictionary<uint, Polaczenie> pol) { if (pol != null) foreach (var c in pol.Values) Sdk.Rozlacz(c); }
 
         // ---------- zegar czytnika ----------
+        void OcenCzas()
+        {
+            czas = ZaufanyCzas.Sprawdz();
+            if (!czas.PcWiarygodny && zgloszonyProblemZegara != czas.Problem)
+            {
+                Dziennik.Log("UWAGA: " + czas.Problem + (czas.Wzorzec.HasValue ? " (czytniki ustawiam wg czasu z internetu)" : " - nie zmieniam zegarow czytnikow i nie pobieram automatycznie"));
+                Dymek("Data lub godzina na komputerze jest nieprawidłowa:\n" + czas.Problem + ".\nCzytnik zapisuje odbicia według własnego zegara - ten nie zostanie zmieniony.", ToolTipIcon.Warning);
+                zgloszonyProblemZegara = czas.Problem;
+            }
+            else if (czas.PcWiarygodny && zgloszonyProblemZegara.Length > 0)
+            {
+                Dziennik.Log("Zegar komputera znow prawidlowy");
+                zgloszonyProblemZegara = "";
+            }
+        }
+
         void SprawdzZegar(Czytnik cz, Polaczenie c)
         {
+            if (!czas.Wzorzec.HasValue) return;           // nie wiemy, ktora jest godzina - nie ruszamy czytnika
             var z = Sdk.Zegar(c);
             if (!z.HasValue) return;
-            DateTime czytnik = z.Value, teraz = DateTime.Now;
+            DateTime czytnik = z.Value, teraz = czas.Teraz;   // czas internetowy albo zweryfikowany zegar PC
             double roznica = (teraz - czytnik).TotalSeconds;
             if (czytnik.Year >= 2020 && Math.Abs(roznica) <= 120) return;
             string powod = "zly zegar";
@@ -575,11 +594,22 @@ namespace CzytnikOdbic
                     }
                     powod = zmiana > 0 ? "zmiana na czas letni" : "zmiana na czas zimowy";
                 }
+                // OCHRONA: czytnika z sensowna data nie cofamy o wiecej niz 15 minut (poza zmiana czasu)
+                if (roznica < -900 && !powod.StartsWith("zmiana"))
+                {
+                    if (!cz.OstrzezonoWstecz)
+                    {
+                        Dziennik.Log(string.Format("UWAGA: {0}: zegar czytnika ({1:yyyy-MM-dd HH:mm}) jest PRZED wzorcem ({2:yyyy-MM-dd HH:mm}, zrodlo: {3}). Nie cofam zegara czytnika - sprawdz recznie.", cz.Nazwa, czytnik, teraz, czas.Zrodlo));
+                        cz.OstrzezonoWstecz = true;
+                    }
+                    return;
+                }
             }
-            int r = Sdk.UstawZegar(c, DateTime.Now);
+            cz.OstrzezonoWstecz = false;
+            int r = Sdk.UstawZegar(c, czas.Teraz);
             if (r == 0)
             {
-                Dziennik.Log(string.Format("{0}: poprawiono zegar ({1}): bylo {2:yyyy-MM-dd HH:mm:ss}, jest {3:yyyy-MM-dd HH:mm:ss}", cz.Nazwa, powod, czytnik, DateTime.Now));
+                Dziennik.Log(string.Format("{0}: poprawiono zegar ({1}, wzorzec: {4}): bylo {2:yyyy-MM-dd HH:mm:ss}, jest {3:yyyy-MM-dd HH:mm:ss}", cz.Nazwa, powod, czytnik, teraz, czas.Zrodlo));
                 if (powod.StartsWith("zmiana")) Dymek(cz.Nazwa + ": przestawiono zegar (" + powod + ").", ToolTipIcon.Info);
                 else if (czytnik.Year < 2020) Dymek(cz.Nazwa + ": poprawiono datę czytnika (była " + czytnik.ToString("dd.MM.yyyy HH:mm") + ").", ToolTipIcon.Warning);
             }
@@ -612,7 +642,8 @@ namespace CzytnikOdbic
         void PobierzZalegle(Dictionary<uint, Polaczenie> pol)
         {
             if ((DateTime.Now - start).TotalMinutes < u.OpoznienieMin || czytniki.Count == 0) return;
-            var wczoraj = DateTime.Today.AddDays(-1);
+            if (!czas.Wzorzec.HasValue) return;           // data komputera niepewna - czekamy
+            var wczoraj = czas.Teraz.Date.AddDays(-1);
             var ostatni = OstatniDzien() ?? wczoraj.AddDays(-1);
             if (ostatni < wczoraj.AddDays(-31)) ostatni = wczoraj.AddDays(-31);
             for (var dzien = ostatni.AddDays(1); dzien <= wczoraj; dzien = dzien.AddDays(1))
@@ -655,6 +686,7 @@ namespace CzytnikOdbic
             try
             {
                 if (szukaj) Wyszukaj(true);
+                OcenCzas();
                 pol = PolaczWszystkie();
                 foreach (var cz in czytniki) { Polaczenie c; if (pol.TryGetValue(cz.Id, out c)) SprawdzZegar(cz, c); }
                 PobierzZalegle(pol);
@@ -664,6 +696,7 @@ namespace CzytnikOdbic
                 else if (ok == wsz) Stan(string.Format("działa {0}/{1} ({2:HH:mm})", ok, wsz, DateTime.Now), ikZiel);
                 else if (ok == 0) Stan("brak połączenia z czytnikami", ikCzer);
                 else Stan("brak: " + string.Join(", ", czytniki.Where(c => !c.Ok).Select(c => c.Nazwa)), ikPom);
+                if (!czas.PcWiarygodny) Stan("zła data komputera! " + (ok == wsz && wsz > 0 ? "czytniki OK" : ""), ikPom);
 
                 // raport: po starcie, co 4 godziny i przy zmianie stanu
                 string sygnatura = StanRaportu().Item1 + "|" + string.Join(",", czytniki.Where(c => !c.Ok && c.BrakOd.HasValue && (DateTime.Now - c.BrakOd.Value).TotalMinutes >= 15).Select(c => c.Id));
@@ -725,8 +758,9 @@ namespace CzytnikOdbic
             if (czytniki.Count == 0) problemy.Add("nie znaleziono czytników");
             foreach (var c in czytniki.Where(c => !c.Ok && c.BrakOd.HasValue && (DateTime.Now - c.BrakOd.Value).TotalMinutes >= 15))
                 problemy.Add("brak połączenia z: " + c.Nazwa + " (od " + c.BrakOd.Value.ToString("dd.MM HH:mm") + ")");
+            if (!czas.PcWiarygodny) problemy.Add(czas.Problem);
             var ost = OstatniDzien();
-            var wczoraj = DateTime.Today.AddDays(-1);
+            var wczoraj = (czas.Wzorzec.HasValue ? czas.Teraz : DateTime.Now).Date.AddDays(-1);
             if ((DateTime.Now - start).TotalMinutes > u.OpoznienieMin + 15 && (!ost.HasValue || ost.Value < wczoraj))
                 problemy.Add("nie pobrano odbić za " + (ost.HasValue ? ost.Value.AddDays(1).ToString("dd.MM") : "wczoraj") + (ost.HasValue && ost.Value.AddDays(1) < wczoraj ? " - " + wczoraj.ToString("dd.MM") : ""));
             return Tuple.Create(problemy.Count == 0 ? "OK" : "PROBLEM", string.Join("; ", problemy));
@@ -779,6 +813,7 @@ namespace CzytnikOdbic
             {
                 pol = PolaczWszystkie();
                 if (pol.Count == 0) { Program.Okno("Nie mogę połączyć się z żadnym czytnikiem.", MessageBoxIcon.Error); return; }
+                OcenCzas();
                 foreach (var cz in czytniki) { Polaczenie c; if (pol.TryGetValue(cz.Id, out c)) SprawdzZegar(cz, c); }
                 var wiersze = ZbierzWiersze(pol, od, d);
                 var brak = czytniki.Where(cz => !pol.ContainsKey(cz.Id)).Select(cz => cz.Nazwa).ToList();
