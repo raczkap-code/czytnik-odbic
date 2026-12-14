@@ -7,7 +7,7 @@ w pliku CSV w formacie eksportu BioStara, który wczytuje program obecności. Za
 
 Pobierz i uruchom instalator (zawsze najnowsza wersja):
 
-**https://github.com/raczkap-code/czytnik-odbic/releases/latest/download/CzytnikOdbic-Instalator.exe**
+**https://github.com/raczkap-code/czytnik-odbic/raw/main/wydania/CzytnikOdbic-Instalator.exe**
 
 Instalacja bez pytań: `CzytnikOdbic-Instalator.exe /S`
 
@@ -15,14 +15,14 @@ Instrukcja obsługi: [Instrukcja.pdf](Instrukcja.pdf). Historia zmian: [WERSJE.t
 
 ## Aktualizacje
 
-Zainstalowany program co 12 godzin sprawdza najnowsze wydanie w tym repozytorium
-(`releases/latest/download/najnowsza.txt`) i sam się aktualizuje.
+Zainstalowany program co 12 godzin sprawdza folder [`wydania`](wydania) w tym repozytorium
+(`https://raw.githubusercontent.com/raczkap-code/czytnik-odbic/main/wydania/najnowsza.txt`) i sam się aktualizuje.
 
-Każde wydanie (tag `vX.Y`, nie „pre-release”) musi zawierać:
+Nowa wersja X.Y = trzy zmiany w folderze `wydania`:
 
-- `Czytnik-odbic-vX.Y.zip` – paczka aktualizacji (CzytnikOdbic.exe, WERSJE.txt, Instrukcja.pdf),
-- `najnowsza.txt` – jedna linia z nazwą paczki, np. `Czytnik-odbic-v2.2.zip`,
-- `CzytnikOdbic-Instalator.exe` – instalator do pierwszej instalacji.
+- dodać `Czytnik-odbic-vX.Y.zip` – paczka aktualizacji (CzytnikOdbic.exe, WERSJE.txt, Instrukcja.pdf),
+- zmienić `najnowsza.txt` – jedna linia z nazwą paczki, np. `Czytnik-odbic-v2.2.zip`,
+- podmienić `CzytnikOdbic-Instalator.exe` – instalator do pierwszej instalacji (stały link).
 
 ## Budowa
 

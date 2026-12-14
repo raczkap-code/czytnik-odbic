@@ -50,7 +50,7 @@ namespace CzytnikOdbic
     // ---------------- Ustawienia (ustawienia.ini, sekcja [Ogolne]) ----------------
     class Ustawienia
     {
-        public const string DomyslneZrodlo = "https://github.com/raczkap-code/czytnik-odbic/releases/latest/download";
+        public const string DomyslneZrodlo = "https://raw.githubusercontent.com/raczkap-code/czytnik-odbic/main/wydania";
         public const string DomyslneHaslo = "";
         public static readonly string Plik = Path.Combine(Wer.Folder, "ustawienia.ini");
 

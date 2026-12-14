@@ -2,7 +2,7 @@ Czytnik odbic - historia wersji
 ================================
 
 2.2 (2026-12-14)
-- Aktualizacje z GitHuba (github.com/raczkap-code/czytnik-odbic) - domyslne zrodlo, bez hasla.
+- Aktualizacje z GitHuba (github.com/raczkap-code/czytnik-odbic, folder wydania) - domyslne zrodlo, bez hasla.
   Usunieto haslo do Nextclouda z programu.
 - Instrukcja obslugi (Instrukcja.pdf): w folderze programu, w menu Start i w menu programu
   ("Instrukcja obslugi"); aktualizowana razem z programem.
