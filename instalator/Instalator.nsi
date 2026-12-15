@@ -4,7 +4,7 @@
 
 Unicode true
 !ifndef WERSJA
-  !define WERSJA "2.2"
+  !define WERSJA "2.5"
 !endif
 !define NAZWA "Czytnik odbic"
 !define KLUCZ_ODINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\CzytnikOdbic"
@@ -20,7 +20,8 @@ VIAddVersionKey /LANG=1045 "ProductName" "Czytnik odbić"
 VIAddVersionKey /LANG=1045 "FileDescription" "Instalator programu Czytnik odbić"
 VIAddVersionKey /LANG=1045 "FileVersion" "${WERSJA}"
 VIAddVersionKey /LANG=1045 "ProductVersion" "${WERSJA}"
-VIAddVersionKey /LANG=1045 "LegalCopyright" " "
+VIAddVersionKey /LANG=1045 "LegalCopyright" "CUW Bytom"
+VIAddVersionKey /LANG=1045 "CompanyName" "CUW Bytom"
 
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
@@ -47,24 +48,10 @@ Function SprawdzNet
     DetailPrint ".NET Framework jest zainstalowany (Release $0)."
     Return
   ${EndIf}
-  MessageBox MB_YESNO|MB_ICONEXCLAMATION "Na tym komputerze brakuje środowiska .NET Framework 4.8, potrzebnego do działania programu.$\r$\n$\r$\nCzy pobrać i zainstalować je teraz z serwerów Microsoftu?$\r$\n(Potrzebny internet i uprawnienia administratora, instalacja trwa kilka minut.)" /SD IDNO IDYES pobierz
-  MessageBox MB_OK|MB_ICONSTOP "Program nie będzie działał bez .NET Framework 4.8.$\r$\nZainstaluj go ze strony Microsoftu i uruchom instalator ponownie." /SD IDOK
+  MessageBox MB_YESNO|MB_ICONEXCLAMATION "Na tym komputerze brakuje środowiska .NET Framework 4.8, potrzebnego do działania programu.$\r$\n$\r$\nCzy otworzyć stronę Microsoftu, z której można je pobrać?$\r$\n(Pobierz i zainstaluj .NET Framework 4.8 Runtime, potem uruchom ten instalator ponownie.)" /SD IDNO IDNO koniec
+  ExecShell "open" "https://dotnet.microsoft.com/download/dotnet-framework/net48"
+  koniec:
   Abort
-  pobierz:
-  DetailPrint "Pobieranie .NET Framework 4.8 z serwerów Microsoftu..."
-  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=3072; (New-Object Net.WebClient).DownloadFile(''https://go.microsoft.com/fwlink/?linkid=2088631'', ''$TEMP\ndp48.exe'')"'
-  Pop $1
-  ${IfNot} ${FileExists} "$TEMP\ndp48.exe"
-    MessageBox MB_OK|MB_ICONSTOP "Nie udało się pobrać .NET Framework 4.8.$\r$\nPobierz go ręcznie ze strony Microsoftu (dotnet.microsoft.com) i uruchom instalator ponownie." /SD IDOK
-    Abort
-  ${EndIf}
-  DetailPrint "Instalowanie .NET Framework 4.8 (może potrwać kilka minut)..."
-  ExecShellWait "runas" "$TEMP\ndp48.exe" "/passive /norestart"
-  ReadRegDWORD $0 HKLM "SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" "Release"
-  ${If} $0 < 378389
-    MessageBox MB_OK|MB_ICONSTOP "Instalacja .NET Framework nie została zakończona (może być potrzebny restart komputera).$\r$\nUruchom komputer ponownie i powtórz instalację programu." /SD IDOK
-    Abort
-  ${EndIf}
 FunctionEnd
 
 Function Uruchom
@@ -80,7 +67,6 @@ Section "Program" SecProgram
   nsExec::Exec 'taskkill /F /IM CzytnikOdbic.exe'
   Pop $0
   ; stara wersja PowerShell (1.x): zatrzymanie i usuniecie jej autostartu
-  nsExec::Exec `powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { $$_.CommandLine -like '*Czytnik-Tray.ps1*' } | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force }"`
   Pop $0
   Delete "$SMSTARTUP\Czytnik odbic.lnk"
   Sleep 1000

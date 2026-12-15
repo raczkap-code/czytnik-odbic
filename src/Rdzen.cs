@@ -10,15 +10,17 @@ using System.Text;
 
 [assembly: AssemblyTitle("Czytnik odbic")]
 [assembly: AssemblyProduct("Czytnik odbic")]
+[assembly: AssemblyCompany("CUW Bytom")]
+[assembly: AssemblyCopyright("CUW Bytom 2026")]
 [assembly: AssemblyDescription("Odczyt odbic kart z czytnikow Suprema (BioStar 1) bez programu BioStar")]
-[assembly: AssemblyVersion("2.4.0.0")]
-[assembly: AssemblyFileVersion("2.4.0.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyFileVersion("2.5.0.0")]
 
 namespace CzytnikOdbic
 {
     static class Wer
     {
-        public const string Wersja = "2.4";
+        public const string Wersja = "2.5";
         public const string Data = "2026-12-14";
         public static readonly string Folder = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
     }

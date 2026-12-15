@@ -7,7 +7,6 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Management;
 using System.Net;
 using System.Reflection;
 using System.Text;
@@ -103,13 +102,6 @@ namespace CzytnikOdbic
             {
                 string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Czytnik odbic.lnk");
                 if (File.Exists(lnk)) { File.Delete(lnk); Dziennik.Log("Usunieto autostart starej wersji (PowerShell)"); }
-                using (var s = new ManagementObjectSearcher("SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name='powershell.exe'"))
-                    foreach (ManagementObject p in s.Get())
-                    {
-                        var cl = (p["CommandLine"] as string) ?? "";
-                        if (cl.IndexOf("Czytnik-Tray.ps1", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                        try { Process.GetProcessById(Convert.ToInt32(p["ProcessId"])).Kill(); Dziennik.Log("Zatrzymano stara wersje programu (PowerShell)"); } catch { }
-                    }
                 Thread.Sleep(1000);
             }
             catch (Exception e) { Dziennik.Log("Zatrzymywanie starej wersji: " + e.Message); }

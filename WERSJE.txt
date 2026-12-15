@@ -1,6 +1,13 @@
 Czytnik odbic - historia wersji
 ================================
 
+2.5 (2026-12-15)
+- Instalator i program bez wywolan PowerShella (Windows Defender na Windows 11 uznawal
+  instalator za podejrzany). Gdy brakuje .NET Framework 4.8, instalator otwiera strone
+  Microsoftu zamiast pobierac plik sam.
+- Dane wydawcy w plikach (CUW Bytom).
+- Instrukcja z procedura instalacji (okno "Uruchom mimo to").
+
 2.4 (2026-12-14)
 - Ochrona przed cofnieta data na komputerze (np. do ksiegowania wstecz):
   * program sprawdza godzine w internecie (co godzine) i porownuje z zegarem Windows,
