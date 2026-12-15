@@ -1,6 +1,12 @@
 Czytnik odbic - historia wersji
 ================================
 
+2.6 (2026-12-15)
+- Druga droga instalacji bez instalatora: paczka Czytnik-odbic-pelny.zip. Po rozpakowaniu
+  do C:\Odbicia wystarczy uruchomic CzytnikOdbic.exe - przy pierwszym starcie program sam
+  otwiera ustawienia i dodaje sie do autostartu.
+- Komunikat, gdy ktos uruchomi program prosto z archiwum ZIP bez rozpakowania.
+
 2.5 (2026-12-15)
 - Instalator i program bez wywolan PowerShella (Windows Defender na Windows 11 uznawal
   instalator za podejrzany). Gdy brakuje .NET Framework 4.8, instalator otwiera strone

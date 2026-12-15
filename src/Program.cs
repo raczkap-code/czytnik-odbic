@@ -39,6 +39,13 @@ namespace CzytnikOdbic
             // sprzatanie po aktualizacji
             try { foreach (var f in Directory.GetFiles(Wer.Folder, "*.old.exe")) File.Delete(f); } catch { }
 
+            // uruchomiony prosto z archiwum ZIP (Windows wypakowal tylko exe do folderu tymczasowego)
+            if (Wer.Folder.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase) && !File.Exists(Path.Combine(Wer.Folder, "BS_SDK.dll")))
+            {
+                Okno("Najpierw rozpakuj archiwum:\nkliknij plik ZIP prawym przyciskiem → Wyodrębnij wszystkie → wpisz C:\\Odbicia → Wyodrębnij.\nPotem uruchom CzytnikOdbic.exe z folderu C:\\Odbicia.", MessageBoxIcon.Warning);
+                return 1;
+            }
+
             if (a.Contains("odinstaluj")) { Odinstaluj(a.Contains("cicho")); return 0; }
             if (a.Contains("instaluj")) ZakonczStaraWersje();
 
@@ -52,6 +59,8 @@ namespace CzytnikOdbic
             }
 
             if (a.Contains("test")) { Diagnostyka.Test(u); return 0; }
+            // pierwsze uruchomienie bez instalatora (z rozpakowanego ZIP) = instalacja: ustawienia + autostart
+            if (!u.Skonfigurowane && !a.Contains("poaktualizacji")) a.Add("instaluj");
 
             // Tylko jedna kopia programu na komputerze. Po aktualizacji nowa kopia czeka na zamkniecie starej.
             Blokada = new Mutex(false, @"Global\CzytnikOdbicTray");
