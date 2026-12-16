@@ -356,6 +356,7 @@ namespace CzytnikOdbic
         DateTime? ostatnieSzukanie, nastepnaKontrola, ostatniaAktualizacja;
         readonly HashSet<string> zgloszoneKonflikty = new HashSet<string>();
         DateTime? ostatniRaport;
+        bool raportPoPobraniu;
         readonly Dictionary<uint, DateTime> probyPrzywrocenia = new Dictionary<uint, DateTime>();
         ZaufanyCzas.Ocena czas = new ZaufanyCzas.Ocena { PcWiarygodny = true };
         string zgloszonyProblemZegara = "";
@@ -717,6 +718,7 @@ namespace CzytnikOdbic
                     Dymek("Plik z " + dzien.ToString("dd.MM") + " zapisano bez danych z: " + nazwy + ".\nPo naprawie pobierz ten dzień ręcznie.", ToolTipIcon.Warning);
                 }
                 File.WriteAllText(plikStanu, dzien.ToString("yyyy-MM-dd"));
+                raportPoPobraniu = true;
             }
         }
 
@@ -743,10 +745,11 @@ namespace CzytnikOdbic
 
                 // raport: po starcie, co 4 godziny i przy zmianie stanu
                 string sygnatura = StanRaportu().Item1 + "|" + string.Join(",", czytniki.Where(c => !c.Ok && c.BrakOd.HasValue && (DateTime.Now - c.BrakOd.Value).TotalMinutes >= 15).Select(c => c.Id));
-                if (!ostatniRaport.HasValue || (DateTime.Now - ostatniRaport.Value).TotalHours >= 4 || sygnatura != ostatniStanRaportu)
+                if (!ostatniRaport.HasValue || (DateTime.Now - ostatniRaport.Value).TotalHours >= 4 || sygnatura != ostatniStanRaportu || raportPoPobraniu)
                 {
                     ostatniStanRaportu = sygnatura;
-                    WyslijRaport(!ostatniRaport.HasValue ? "start" : "kontrola", false);
+                    WyslijRaport(raportPoPobraniu ? "pobrano" : !ostatniRaport.HasValue ? "start" : "kontrola", false);
+                    raportPoPobraniu = false;
                 }
 
                 if (recznie)

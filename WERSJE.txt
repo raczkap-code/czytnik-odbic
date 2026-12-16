@@ -1,6 +1,10 @@
 Czytnik odbic - historia wersji
 ================================
 
+2.8 (2026-12-16)
+- Raport do arkusza monitoringu jest wysylany od razu po automatycznym pobraniu odbic,
+  wiec kolumna "Ostatni pobrany dzien" jest zawsze aktualna.
+
 2.7 (2026-12-16)
 - Zmiana adresu IP czytnika: Serwis -> "Zmien adres IP czytnika...". Lista czytnikow
   (z ostrzezeniem, gdy kilka ma ten sam adres), odczyt obecnych ustawien sieci, nowy adres,
