@@ -356,6 +356,7 @@ namespace CzytnikOdbic
         DateTime? ostatnieSzukanie, nastepnaKontrola, ostatniaAktualizacja;
         readonly HashSet<string> zgloszoneKonflikty = new HashSet<string>();
         DateTime? ostatniRaport;
+        readonly Dictionary<uint, DateTime> probyPrzywrocenia = new Dictionary<uint, DateTime>();
         ZaufanyCzas.Ocena czas = new ZaufanyCzas.Ocena { PcWiarygodny = true };
         string zgloszonyProblemZegara = "";
         string ostatniStanRaportu;
@@ -386,6 +387,7 @@ namespace CzytnikOdbic
             serwis.DropDownItems.Add("Test czytników", null, (s, e) => Bezpiecznie(() => Diagnostyka.Test(u)));
             serwis.DropDownItems.Add("Zrzut surowych zdarzeń...", null, (s, e) => Bezpiecznie(() => Diagnostyka.Surowe(u, czytniki)));
             serwis.DropDownItems.Add("Zapomnij czytniki i wyszukaj od nowa", null, (s, e) => ZapomnijCzytniki());
+            serwis.DropDownItems.Add("Zmień adres IP czytnika...", null, (s, e) => ZmienAdresRecznie());
             serwis.DropDownItems.Add("Wyślij raport teraz", null, (s, e) => WyslijRaport("recznie", true));
             serwis.DropDownItems.Add("Otwórz dziennik", null, (s, e) => { if (File.Exists(Dziennik.Plik)) Process.Start("notepad.exe", "\"" + Dziennik.Plik + "\""); });
             menu.Items.Add(serwis);
@@ -475,10 +477,50 @@ namespace CzytnikOdbic
             foreach (var ip in w.Konflikty)
             {
                 if (!zgloszoneKonflikty.Add(ip)) continue;
-                string t = "Kilka czytników ma ten sam adres " + ip + " (ID: " + string.Join(", ", w.Znalezione.Where(z => z.Ip == ip).Select(z => z.Id)) + "). Prawdopodobnie po zaniku prądu wróciły do ustawień fabrycznych - trzeba przywrócić im adresy.";
+                string t = "Kilka czytników ma ten sam adres " + ip + " (ID: " + string.Join(", ", w.Znalezione.Where(z => z.Ip == ip).Select(z => z.Id)) + "). Prawdopodobnie po zaniku prądu wróciły do ustawień fabrycznych.";
+                if (!w.DoPrzywrocenia.Any(x => x.Item2.Ip == ip)) t += " Zmień adres: Serwis → Zmień adres IP czytnika.";
                 Dziennik.Log("UWAGA: " + t); Dymek(t, ToolTipIcon.Error);
             }
+            foreach (var x in w.DoPrzywrocenia) PrzywrocAdres(x.Item1, x.Item2);
             return w;
+        }
+
+        // Czytnik wrocil do adresu fabrycznego - ustawiamy mu z powrotem adres z rejestru
+        void PrzywrocAdres(Czytnik cz, Znaleziony z)
+        {
+            DateTime ost;
+            if (probyPrzywrocenia.TryGetValue(cz.Id, out ost) && (DateTime.Now - ost).TotalMinutes < 15) return;
+            probyPrzywrocenia[cz.Id] = DateTime.Now;
+            var siec = SiecCzytnika.SiecDla(cz.Adres);
+            Dziennik.Log(cz.Nazwa + " (ID " + cz.Id + "): przywracam adres " + cz.Adres + " (jest " + z.Ip + ", przez " + (z.AdrUdp != 0 ? "UDP" : "TCP") + ")");
+            string wynik;
+            try { wynik = SiecCzytnika.ZmienAdres(z, cz.Adres, siec != null ? siec.Maska : null, siec != null && siec.Brama.Length > 0 ? siec.Brama : null, t => { }); }
+            catch (Exception e) { wynik = e.Message; }
+            if (wynik.Length == 0)
+            {
+                Dziennik.Log(cz.Nazwa + ": przywrocono adres " + cz.Adres);
+                Dymek(cz.Nazwa + ": czytnik wrócił do ustawień fabrycznych (" + z.Ip + ") - przywrócono jego adres " + cz.Adres + ".", ToolTipIcon.Info);
+            }
+            else
+            {
+                Dziennik.Log("UWAGA: " + cz.Nazwa + ": nie udalo sie przywrocic adresu " + cz.Adres + ": " + wynik);
+                Dymek(cz.Nazwa + ": czytnik ma adres fabryczny " + z.Ip + " i nie udało się przywrócić adresu " + cz.Adres + ".\nZgłoś informatykowi.", ToolTipIcon.Error);
+            }
+        }
+
+        void ZmienAdresRecznie()
+        {
+            if (zajety) { Dymek("Trwa inna operacja, spróbuj za chwilę.", ToolTipIcon.Info); return; }
+            zajety = true;
+            try
+            {
+                using (var o = new OknoAdresu(czytniki, u)) o.ShowDialog();
+                Rejestr.Zapisz(czytniki);
+                ostatnieSzukanie = null;
+            }
+            finally { zajety = false; }
+            Kontrola(false, false);
+            OdswiezMenu();
         }
 
         void OznaczPolaczony(Czytnik cz, Polaczenie c)

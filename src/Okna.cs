@@ -231,3 +231,193 @@ namespace CzytnikOdbic
         }
     }
 }
+
+namespace CzytnikOdbic
+{
+    // ---------------- Zmiana adresu IP czytnika ----------------
+    class OknoAdresu : Form
+    {
+        readonly List<Czytnik> rejestr;
+        readonly Ustawienia u;
+        ListView lv;
+        TextBox tIp, tMaska, tBrama;
+        Label lStan, lPC, lObecne;
+        Button bSzukaj, bOdczytaj, bZmien, bZamknij;
+        List<Znaleziony> znalezione = new List<Znaleziony>();
+        bool pracuje;
+
+        public OknoAdresu(List<Czytnik> rej, Ustawienia ust)
+        {
+            rejestr = rej; u = ust;
+            Text = "Zmiana adresu IP czytnika - Czytnik odbić v" + Wer.Wersja;
+            StartPosition = FormStartPosition.CenterScreen;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false; MinimizeBox = false; TopMost = true;
+            Font = new Font("Segoe UI", 10);
+            ClientSize = new Size(640, 560);
+
+            Controls.Add(new Label { Text = "1. Wybierz czytnik:", Location = new Point(16, 12), AutoSize = true, Font = new Font("Segoe UI", 10, FontStyle.Bold) });
+            lv = new ListView { View = View.Details, FullRowSelect = true, GridLines = true, HideSelection = false, MultiSelect = false, Location = new Point(16, 36), Size = new Size(608, 150) };
+            lv.Columns.Add("Nazwa", 150); lv.Columns.Add("ID czytnika", 100); lv.Columns.Add("Adres IP", 110); lv.Columns.Add("Model", 100); lv.Columns.Add("Uwagi", 140);
+            lv.SelectedIndexChanged += (s, e) => Wybrano();
+            Controls.Add(lv);
+            bSzukaj = new Button { Text = "Szukaj ponownie", Location = new Point(16, 192), Size = new Size(150, 30) };
+            bSzukaj.Click += (s, e) => Szukaj();
+            Controls.Add(bSzukaj);
+            bOdczytaj = new Button { Text = "Odczytaj ustawienia", Location = new Point(176, 192), Size = new Size(170, 30), Enabled = false };
+            bOdczytaj.Click += (s, e) => Odczytaj();
+            Controls.Add(bOdczytaj);
+            lObecne = new Label { Location = new Point(356, 192), Size = new Size(268, 34), ForeColor = Color.DimGray, Font = new Font("Segoe UI", 8.5f) };
+            Controls.Add(lObecne);
+
+            Controls.Add(new Label { Text = "2. Wpisz nowy adres:", Location = new Point(16, 236), AutoSize = true, Font = new Font("Segoe UI", 10, FontStyle.Bold) });
+            Controls.Add(new Label { Text = "Nowy adres IP:", Location = new Point(16, 266), AutoSize = true });
+            tIp = new TextBox { Location = new Point(150, 263), Width = 160 };
+            tIp.Leave += (s, e) => PodpowiedzSiec();
+            Controls.Add(tIp);
+            Controls.Add(new Label { Text = "Maska:", Location = new Point(16, 298), AutoSize = true });
+            tMaska = new TextBox { Location = new Point(150, 295), Width = 160 };
+            Controls.Add(tMaska);
+            Controls.Add(new Label { Text = "Brama:", Location = new Point(16, 330), AutoSize = true });
+            tBrama = new TextBox { Location = new Point(150, 327), Width = 160 };
+            Controls.Add(tBrama);
+            var sieci = SiecCzytnika.SieciKomputera();
+            lPC = new Label
+            {
+                Location = new Point(330, 263), Size = new Size(294, 90), ForeColor = Color.DimGray, Font = new Font("Segoe UI", 8.5f),
+                Text = "Ten komputer:\n" + (sieci.Count == 0 ? "(brak danych)" : string.Join("\n", sieci.Take(3).Select(x => x.Ip + " / " + x.Maska + (x.Brama.Length > 0 ? ", brama " + x.Brama : "")))) +
+                       "\nNowy adres musi być w tej samej sieci i nie może być zajęty."
+            };
+            Controls.Add(lPC);
+
+            bZmien = new Button { Text = "3. Zmień adres", Location = new Point(16, 368), Size = new Size(200, 36), Enabled = false, Font = new Font("Segoe UI", 10, FontStyle.Bold) };
+            bZmien.Click += (s, e) => Zmien();
+            Controls.Add(bZmien);
+
+            lStan = new Label
+            {
+                Location = new Point(16, 414), Size = new Size(608, 96), BorderStyle = BorderStyle.FixedSingle, Padding = new Padding(6),
+                Text = "Gdy dwa czytniki mają ten sam adres, a na liście widać tylko jeden: zmień jego adres, " +
+                       "odczekaj 1-2 minuty i kliknij \"Szukaj ponownie\" - pojawi się drugi."
+            };
+            Controls.Add(lStan);
+            bZamknij = new Button { Text = "Zamknij", Location = new Point(524, 518), Size = new Size(100, 30), DialogResult = DialogResult.Cancel };
+            Controls.Add(bZamknij); CancelButton = bZamknij;
+            FormClosing += (s, e) => { if (pracuje) e.Cancel = true; };
+            Shown += (s, e) => Szukaj();
+        }
+
+        Znaleziony Zaznaczony { get { return lv.SelectedItems.Count == 0 ? null : (Znaleziony)lv.SelectedItems[0].Tag; } }
+
+        void Stan(string t) { if (InvokeRequired) BeginInvoke(new Action(() => lStan.Text = t)); else lStan.Text = t; }
+
+        void Blokuj(bool b)
+        {
+            pracuje = b; UseWaitCursor = b;
+            foreach (var c in new Control[] { lv, bSzukaj, bOdczytaj, bZmien, tIp, tMaska, tBrama, bZamknij }) c.Enabled = !b;
+            if (!b) { bOdczytaj.Enabled = bZmien.Enabled = Zaznaczony != null; }
+        }
+
+        void WTle(Action praca, Action potem)
+        {
+            Blokuj(true);
+            var th = new System.Threading.Thread(() =>
+            {
+                try { praca(); }
+                catch (Exception e) { Stan("Błąd: " + e.Message); Dziennik.Log("Zmiana adresu - blad: " + e); }
+                BeginInvoke(new Action(() => { Blokuj(false); if (potem != null) potem(); }));
+            });
+            th.IsBackground = true; th.Start();
+        }
+
+        void Szukaj()
+        {
+            Stan("Szukam czytników w sieci...");
+            List<Znaleziony> wynik = null; List<string> konflikty = null;
+            WTle(() =>
+            {
+                var tymczasowa = rejestr.Select(c => new Czytnik { Id = c.Id, Adres = c.Adres, Nazwa = c.Nazwa, Nr = c.Nr }).ToList();
+                var w = Sdk.Wykryj(tymczasowa, u.AdresyDodatk, false);
+                wynik = w.Znalezione; konflikty = w.Konflikty;
+            }, () =>
+            {
+                znalezione = wynik ?? new List<Znaleziony>();
+                lv.Items.Clear();
+                foreach (var z in znalezione)
+                {
+                    var cz = rejestr.FirstOrDefault(c => c.Id == z.Id);
+                    string uw = konflikty.Contains(z.Ip) ? "TEN SAM ADRES!" : (z.Ip == u.AdresFabryczny ? "adres fabryczny" : "");
+                    if (cz != null && cz.Adres.Length > 0 && cz.Adres != z.Ip) uw = (uw.Length > 0 ? uw + ", " : "") + "powinien: " + cz.Adres;
+                    var it = new ListViewItem(cz != null ? cz.Nazwa : "(nowy)") { Tag = z };
+                    it.SubItems.Add(z.Id.ToString()); it.SubItems.Add(z.Ip); it.SubItems.Add(SiecCzytnika.NazwaTypu(z.Typ)); it.SubItems.Add(uw);
+                    if (uw.Length > 0) it.ForeColor = Color.Firebrick;
+                    lv.Items.Add(it);
+                }
+                Stan(znalezione.Count == 0 ? "Nie znaleziono żadnego czytnika. Sprawdź kabel sieciowy i zasilanie czytników."
+                     : "Znaleziono czytników: " + znalezione.Count + (znalezione.All(z => z.AdrUdp == 0) ? " (tylko przez TCP - gdy dwa mają ten sam adres, widać jeden naraz)" : "") + ". Wybierz czytnik z listy.");
+                if (lv.Items.Count > 0) lv.Items[0].Selected = true;
+            });
+        }
+
+        void Wybrano()
+        {
+            var z = Zaznaczony;
+            bOdczytaj.Enabled = bZmien.Enabled = z != null && !pracuje;
+            lObecne.Text = "";
+            if (z == null) return;
+            var cz = rejestr.FirstOrDefault(c => c.Id == z.Id);
+            // podpowiedz: adres z rejestru, jesli czytnik go zgubil
+            tIp.Text = cz != null && cz.Adres.Length > 0 && cz.Adres != z.Ip ? cz.Adres : "";
+            PodpowiedzSiec();
+        }
+
+        void PodpowiedzSiec()
+        {
+            var ip = tIp.Text.Trim();
+            if (ip.Length == 0) return;
+            var s = SiecCzytnika.SiecDla(ip);
+            if (s == null) return;
+            if (tMaska.Text.Trim().Length == 0) tMaska.Text = s.Maska;
+            if (tBrama.Text.Trim().Length == 0) tBrama.Text = s.Brama;
+        }
+
+        void Odczytaj()
+        {
+            var z = Zaznaczony; if (z == null) return;
+            Stan("Odczytuję ustawienia sieci czytnika ID " + z.Id + "...");
+            KonfigSieci k = null; string blad = "";
+            WTle(() => { k = SiecCzytnika.Czytaj(z, out blad); }, () =>
+            {
+                if (k == null) { Stan("Nie udało się odczytać ustawień: " + blad); return; }
+                lObecne.Text = "Teraz: " + k.Opis;
+                Stan("Odczytano ustawienia czytnika ID " + z.Id + ": " + k.Opis);
+                if (tMaska.Text.Trim().Length == 0) tMaska.Text = k.Maska;
+            });
+        }
+
+        void Zmien()
+        {
+            var z = Zaznaczony; if (z == null) return;
+            PodpowiedzSiec();
+            string ip = tIp.Text.Trim(), maska = tMaska.Text.Trim(), brama = tBrama.Text.Trim();
+            if (ip.Length == 0) { Stan("Wpisz nowy adres IP."); tIp.Focus(); return; }
+            if (maska.Length == 0) maska = null;
+            if (SiecCzytnika.SiecDla(ip) == null &&
+                MessageBox.Show(this, "Adres " + ip + " nie należy do sieci tego komputera - komputer nie połączy się z czytnikiem pod tym adresem.\n\nCzy mimo to zmienić adres?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            if (MessageBox.Show(this, "Zmienić adres czytnika ID " + z.Id + "\nz " + z.Ip + " na " + ip + "?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            string wynik = null;
+            WTle(() => { wynik = SiecCzytnika.ZmienAdres(z, ip, maska, brama, Stan); }, () =>
+            {
+                if (wynik.Length > 0) { Stan("Nie udało się: " + wynik); MessageBox.Show(this, wynik, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
+                var cz = rejestr.FirstOrDefault(c => c.Id == z.Id);
+                if (cz == null) { cz = Rejestr.Nowy(rejestr, z.Id, ip, null, u); rejestr.Add(cz); }
+                cz.Adres = ip;
+                Rejestr.Zapisz(rejestr);
+                Stan("Gotowe: czytnik ID " + z.Id + " działa pod adresem " + ip + ". Jeśli inny czytnik miał ten sam adres, odczekaj 1-2 minuty i kliknij \"Szukaj ponownie\".");
+                MessageBox.Show(this, "Czytnik ID " + z.Id + " działa pod nowym adresem " + ip + ".", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                tIp.Text = "";
+                Szukaj();
+            });
+        }
+    }
+}

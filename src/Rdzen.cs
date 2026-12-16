@@ -13,14 +13,14 @@ using System.Text;
 [assembly: AssemblyCompany("CUW Bytom")]
 [assembly: AssemblyCopyright("CUW Bytom 2026")]
 [assembly: AssemblyDescription("Odczyt odbic kart z czytnikow Suprema (BioStar 1) bez programu BioStar")]
-[assembly: AssemblyVersion("2.6.0.0")]
-[assembly: AssemblyFileVersion("2.6.0.0")]
+[assembly: AssemblyVersion("2.7.0.0")]
+[assembly: AssemblyFileVersion("2.7.0.0")]
 
 namespace CzytnikOdbic
 {
     static class Wer
     {
-        public const string Wersja = "2.6";
+        public const string Wersja = "2.7";
         public const string Data = "2026-12-14";
         public static readonly string Folder = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
     }
@@ -70,6 +70,8 @@ namespace CzytnikOdbic
         public string ZrodloAktualizacji = DomyslneZrodlo;
         public string HasloAktualizacji = DomyslneHaslo;
         public string AdresRaportow = DomyslneRaporty;
+        public bool PrzywracajAdresy = true;          // czytnik znaleziony pod adresem fabrycznym dostaje z powrotem swoj adres
+        public string AdresFabryczny = "192.168.0.1";
         public Dictionary<string, string> Nazwy = new Dictionary<string, string>();
 
         public static Ustawienia Wczytaj()
@@ -115,6 +117,8 @@ namespace CzytnikOdbic
             if (o.TryGetValue("ZrodloAktualizacji", out w) && w.Length > 0) u.ZrodloAktualizacji = w;
             if (o.TryGetValue("HasloAktualizacji", out w) && w.Length > 0) u.HasloAktualizacji = w;
             if (o.TryGetValue("AdresRaportow", out w) && w.Length > 0) u.AdresRaportow = w;
+            if (o.TryGetValue("PrzywracajAdresy", out w) && w.Length > 0) u.PrzywracajAdresy = w != "0" && !w.Equals("nie", StringComparison.OrdinalIgnoreCase);
+            if (o.TryGetValue("AdresFabryczny", out w) && w.Length > 0) u.AdresFabryczny = w;
             if (string.IsNullOrWhiteSpace(u.FolderPlikow))
                 u.FolderPlikow = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Odbicia");
             u.FolderPlikow = Environment.ExpandEnvironmentVariables(u.FolderPlikow);
@@ -228,6 +232,7 @@ namespace CzytnikOdbic
     class Znaleziony
     {
         public uint Id; public string Ip; public bool PrzezTCP;
+        public int Typ; public uint AdrUdp;          // AdrUdp != 0: znaleziony przez UDP (mozna konfigurowac po ID)
     }
 
     class WynikWykrywania
@@ -235,6 +240,7 @@ namespace CzytnikOdbic
         public List<Czytnik> Nowe = new List<Czytnik>();
         public List<Znaleziony> Znalezione = new List<Znaleziony>();
         public List<string> Konflikty = new List<string>();
+        public List<Tuple<Czytnik, Znaleziony>> DoPrzywrocenia = new List<Tuple<Czytnik, Znaleziony>>();
     }
 
     class Rekord
@@ -358,7 +364,7 @@ namespace CzytnikOdbic
                 r = BSSDK.BS_SearchDeviceInLAN(hu, ref n, ids, typy, adr);
                 if (r != 0) { Dziennik.Log("Wyszukiwanie UDP: blad (kod " + r + ")"); return wynik; }
                 for (int i = 0; i < Math.Min(n, 256); i++)
-                    if (ids[i] != 0) wynik.Add(new Znaleziony { Id = ids[i], Ip = IpZLiczby(adr[i]) });
+                    if (ids[i] != 0) wynik.Add(new Znaleziony { Id = ids[i], Ip = IpZLiczby(adr[i]), Typ = typy[i], AdrUdp = adr[i] });
                 Dziennik.Log("Wyszukiwanie UDP: znaleziono " + wynik.Count + (wynik.Count > 0 ? ": " + string.Join("; ", wynik.Select(z => "ID " + z.Id + " @ " + z.Ip)) : ""));
             }
             finally { BSSDK.BS_CloseInternalUDP(hu); }
@@ -376,7 +382,7 @@ namespace CzytnikOdbic
             {
                 if (w.Znalezione.Any(z => z.Ip == ip)) continue;
                 var c = Polacz(ip, 0);
-                if (c != null) { w.Znalezione.Add(new Znaleziony { Id = c.Id, Ip = ip, PrzezTCP = true }); Rozlacz(c); }
+                if (c != null) { w.Znalezione.Add(new Znaleziony { Id = c.Id, Ip = ip, PrzezTCP = true, Typ = c.Typ }); Rozlacz(c); }
             }
             foreach (var z in w.Znalezione)
             {
@@ -386,6 +392,12 @@ namespace CzytnikOdbic
                     cz = Rejestr.Nowy(lista, z.Id, z.Ip, null, U);
                     lista.Add(cz); w.Nowe.Add(cz);
                     Dziennik.Log("Wykryto nowy czytnik: ID " + z.Id + " pod adresem " + z.Ip + " -> '" + cz.Nazwa + "'");
+                }
+                else if (cz.Adres != z.Ip && U != null && U.PrzywracajAdresy && z.Ip == U.AdresFabryczny && cz.Adres.Length > 0 && cz.Adres != U.AdresFabryczny)
+                {
+                    // czytnik wrocil do adresu fabrycznego (np. po zaniku pradu) - zostawiamy jego adres w rejestrze i przywracamy go
+                    Dziennik.Log(cz.Nazwa + " (ID " + cz.Id + "): jest pod adresem fabrycznym " + z.Ip + " zamiast " + cz.Adres);
+                    w.DoPrzywrocenia.Add(Tuple.Create(cz, z));
                 }
                 else if (cz.Adres != z.Ip && !w.Konflikty.Contains(z.Ip))
                 {

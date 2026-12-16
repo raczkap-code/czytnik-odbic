@@ -1,6 +1,16 @@
 Czytnik odbic - historia wersji
 ================================
 
+2.7 (2026-12-16)
+- Zmiana adresu IP czytnika: Serwis -> "Zmien adres IP czytnika...". Lista czytnikow
+  (z ostrzezeniem, gdy kilka ma ten sam adres), odczyt obecnych ustawien sieci, nowy adres,
+  maska i brama (podpowiadane z sieci komputera), sprawdzenie, czy adres jest wolny,
+  i kontrola, czy czytnik odezwal sie pod nowym adresem. Zmiana idzie po ID czytnika (UDP),
+  wiec dziala takze, gdy dwa czytniki maja ten sam adres.
+- Automatyczne przywracanie adresu: gdy znany czytnik pojawi sie pod adresem fabrycznym
+  192.168.0.1 (np. po zaniku pradu), program sam ustawia mu adres zapisany w czytniki.txt.
+  Wylaczenie: PrzywracajAdresy=0 w ustawienia.ini.
+
 2.6 (2026-12-15)
 - Druga droga instalacji bez instalatora: paczka Czytnik-odbic-pelny.zip. Po rozpakowaniu
   do C:\Odbicia wystarczy uruchomic CzytnikOdbic.exe - przy pierwszym starcie program sam
