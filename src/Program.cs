@@ -252,9 +252,7 @@ namespace CzytnikOdbic
         public static void Zainstaluj(string tmp)
         {
             string obecny = Assembly.GetExecutingAssembly().Location;
-            string kopia = Path.Combine(Wer.Folder, "poprzednia_wersja");
-            Directory.CreateDirectory(kopia);
-            File.Copy(obecny, Path.Combine(kopia, Path.GetFileName(obecny)), true);
+            Powrot.ZapiszKopie(Wer.Folder, obecny);
             string stary = Path.Combine(Wer.Folder, Path.GetFileNameWithoutExtension(obecny) + ".old.exe");
             if (File.Exists(stary)) File.Delete(stary);
             File.Move(obecny, stary);

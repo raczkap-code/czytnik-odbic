@@ -78,5 +78,37 @@ namespace CzytnikOdbic.Testy
             File.WriteAllText(Path.Combine(f, Powrot.PlikBlokady), "");
             Rowne(null, Powrot.Zablokowana(f), "pusty plik");
         }
+
+        // ---------- Task 2: kopia i przywracanie plikow ----------
+        static string Czytaj(string f, string n) { return File.ReadAllText(Path.Combine(f, n)); }
+        static void Pisz(string f, string n, string t) { File.WriteAllText(Path.Combine(f, n), t); }
+
+        static void TestKopiaIPowrot()
+        {
+            string f = NowyFolder(), exe = Path.Combine(f, "CzytnikOdbic.exe");
+            Pisz(f, "CzytnikOdbic.exe", "A"); Pisz(f, "WERSJE.txt", "wA");
+            Powrot.ZapiszKopie(f, exe);
+            Pisz(f, "CzytnikOdbic.exe", "B"); Pisz(f, "WERSJE.txt", "wB");
+            Rowne(true, Powrot.PrzywrocKopie(f, exe), "wynik przywracania");
+            Rowne("A", Czytaj(f, "CzytnikOdbic.exe"), "exe przywrocony");
+            Rowne("wA", Czytaj(f, "WERSJE.txt"), "WERSJE.txt przywrocony");
+        }
+        static void TestBrakKopii()
+        {
+            string f = NowyFolder(), exe = Path.Combine(f, "CzytnikOdbic.exe");
+            Pisz(f, "CzytnikOdbic.exe", "B");
+            Rowne(false, Powrot.PrzywrocKopie(f, exe), "brak kopii");
+            Rowne("B", Czytaj(f, "CzytnikOdbic.exe"), "exe bez zmian");
+        }
+        static void TestBrakInstrukcji()
+        {
+            string f = NowyFolder(), exe = Path.Combine(f, "CzytnikOdbic.exe");
+            Pisz(f, "CzytnikOdbic.exe", "A");
+            Powrot.ZapiszKopie(f, exe);
+            Pisz(f, "CzytnikOdbic.exe", "B");
+            Rowne(true, Powrot.PrzywrocKopie(f, exe), "bez WERSJE.txt i Instrukcja.pdf");
+            Rowne("A", Czytaj(f, "CzytnikOdbic.exe"), "exe przywrocony");
+            Rowne(false, File.Exists(Path.Combine(f, "Instrukcja.pdf")), "brak instrukcji nie tworzy pliku");
+        }
     }
 }

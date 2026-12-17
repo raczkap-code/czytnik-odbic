@@ -46,5 +46,51 @@ namespace CzytnikOdbic
                            .OrderByDescending(x => x.Wersja).FirstOrDefault();
             return naj != null && naj.Wersja > teraz ? naj.Nazwa : null;
         }
+
+        // ---------- kopia i przywracanie plikow ----------
+        static readonly string[] PlikiDodatkowe = { "WERSJE.txt", "Instrukcja.pdf" };
+
+        // Kopiuje exe oraz istniejace WERSJE.txt i Instrukcja.pdf do folder\poprzednia_wersja.
+        public static void ZapiszKopie(string folder, string exe)
+        {
+            string kopia = Path.Combine(folder, FolderKopii);
+            Directory.CreateDirectory(kopia);
+            File.Copy(exe, Path.Combine(kopia, Path.GetFileName(exe)), true);
+            foreach (var n in PlikiDodatkowe)
+            {
+                string z = Path.Combine(folder, n), k = Path.Combine(kopia, n);
+                if (File.Exists(z)) File.Copy(z, k, true);
+                else if (File.Exists(k)) File.Delete(k);
+            }
+        }
+
+        // Przywraca pliki z kopii. false (bez zmian), gdy kopii exe nie ma albo nie da sie jej skopiowac.
+        public static bool PrzywrocKopie(string folder, string exe)
+        {
+            string kopia = Path.Combine(folder, FolderKopii);
+            string kExe = Path.Combine(kopia, Path.GetFileName(exe));
+            if (!File.Exists(kExe)) return false;
+            if (!KopiujZPonowieniem(kExe, exe)) return false;
+            foreach (var n in PlikiDodatkowe)
+            {
+                string k = Path.Combine(kopia, n);
+                if (File.Exists(k)) KopiujZPonowieniem(k, Path.Combine(folder, n));
+            }
+            return true;
+        }
+
+        // Do 10 prob co 1 s (plik moze byc jeszcze zablokowany przez konczacy sie proces).
+        static bool KopiujZPonowieniem(string z, string cel)
+        {
+            for (int i = 0; ; i++)
+            {
+                try { File.Copy(z, cel, true); return true; }
+                catch (Exception e)
+                {
+                    if (i >= 9) { Dziennik.Log("Nie moge przywrocic " + cel + ": " + e.Message); return false; }
+                    System.Threading.Thread.Sleep(1000);
+                }
+            }
+        }
     }
 }
