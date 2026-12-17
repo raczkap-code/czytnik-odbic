@@ -457,6 +457,7 @@ namespace CzytnikOdbic
         {
             timer.Stop();
             ikona.Visible = false;
+            ikona.Dispose();          // bez ukrytego okna ikony straznik nie wstrzymuje zamykania Windows
             ExitThread();
         }
 

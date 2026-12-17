@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
 
 namespace CzytnikOdbic
 {
@@ -81,9 +83,27 @@ namespace CzytnikOdbic
 
         // ---------- straznik ----------
         // Nowa wersja (uruchomiona po aktualizacji) zglasza, ze dziala.
+        // Zapisuje wersje z metadanych exe - to samo zrodlo, z ktorego straznik czyta wersje paczki.
         public static void Potwierdz(string folder)
         {
-            File.WriteAllText(Path.Combine(folder, PlikOk), Wer.Wersja);
+            File.WriteAllText(Path.Combine(folder, PlikOk), WersjaProgramu().ToString());
+        }
+
+        // Wersja dzialajacego programu z AssemblyVersion (Major.Minor), jak w Aktualizacja.Rozpakuj.
+        public static Version WersjaProgramu()
+        {
+            var v = Assembly.GetExecutingAssembly().GetName().Version;
+            return new Version(v.Major, v.Minor);
+        }
+
+        public enum Wynik { Potwierdzono, Blad, KoniecSesji }
+
+        [DllImport("user32.dll")] static extern int GetSystemMetrics(int indeks);
+        const int SM_SHUTTINGDOWN = 0x2000;
+        // Czy Windows jest zamykany albo uzytkownik sie wylogowuje.
+        static bool SesjaSieKonczy()
+        {
+            try { return GetSystemMetrics(SM_SHUTTINGDOWN) != 0; } catch { return false; }
         }
 
         static bool Potwierdzono(string folder, Version nowa)
@@ -99,19 +119,24 @@ namespace CzytnikOdbic
             catch { return false; }   // plik w trakcie zapisu - sprobuj w nastepnym kroku
         }
 
-        // true, gdy nowa wersja potwierdzila start; false, gdy sie zakonczyla albo minal limit (wtedy jest zatrzymywana).
-        public static bool CzekajNaPotwierdzenie(System.Diagnostics.Process nowy, Version nowa, string folder, TimeSpan limit, TimeSpan krok)
+        // Potwierdzono: nowa wersja zglosila start. Blad: zakonczyla sie albo minal limit (wtedy jest zatrzymywana).
+        // KoniecSesji: nowa wersja zakonczyla sie, bo Windows jest zamykany albo uzytkownik sie wylogowuje.
+        public static Wynik CzekajNaPotwierdzenie(System.Diagnostics.Process nowy, Version nowa, string folder, TimeSpan limit, TimeSpan krok, Func<bool> sesjaSieKonczy)
         {
             var koniec = DateTime.UtcNow + limit;
             while (true)
             {
-                if (Potwierdzono(folder, nowa)) return true;
-                if (nowy.HasExited) return Potwierdzono(folder, nowa);
+                if (Potwierdzono(folder, nowa)) return Wynik.Potwierdzono;
+                if (nowy.HasExited)
+                {
+                    if (Potwierdzono(folder, nowa)) return Wynik.Potwierdzono;
+                    return sesjaSieKonczy() ? Wynik.KoniecSesji : Wynik.Blad;
+                }
                 if (DateTime.UtcNow >= koniec) break;
                 System.Threading.Thread.Sleep(krok);
             }
             try { if (!nowy.HasExited) { nowy.Kill(); nowy.WaitForExit(10000); } } catch { }
-            return false;
+            return Wynik.Blad;
         }
 
         // Tryb straznika starej wersji po aktualizacji: 5 minut na potwierdzenie, inaczej powrot.
@@ -119,7 +144,13 @@ namespace CzytnikOdbic
         {
             string folder = Path.GetDirectoryName(exe);
             Dziennik.Log("Straznik: czekam na potwierdzenie startu wersji " + nowa);
-            if (CzekajNaPotwierdzenie(nowy, nowa, folder, TimeSpan.FromMinutes(5), TimeSpan.FromSeconds(2)))
+            var wynik = CzekajNaPotwierdzenie(nowy, nowa, folder, TimeSpan.FromMinutes(5), TimeSpan.FromSeconds(2), SesjaSieKonczy);
+            if (wynik == Wynik.KoniecSesji)
+            {
+                Dziennik.Log("Straznik: zamykanie Windows/wylogowanie przed potwierdzeniem - wersja " + nowa + " zostaje bez zmian");
+                return;
+            }
+            if (wynik == Wynik.Potwierdzono)
             {
                 Odblokuj(folder, nowa);
                 Dziennik.Log("Straznik: wersja " + nowa + " uruchomila sie poprawnie");

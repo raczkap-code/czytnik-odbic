@@ -123,7 +123,7 @@ namespace CzytnikOdbic.Testy
             string f = NowyFolder();
             var p = Spij("30");
             new System.Threading.Thread(() => { System.Threading.Thread.Sleep(300); Pisz(f, Powrot.PlikOk, "2.9"); }).Start();
-            Rowne(true, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(10), Krok), "potwierdzono");
+            Rowne(Powrot.Wynik.Potwierdzono, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(10), Krok, () => false), "potwierdzono");
             Rowne(false, File.Exists(Path.Combine(f, Powrot.PlikOk)), "plik potwierdzenia usuniety");
             Rowne(false, p.HasExited, "nowa wersja dziala dalej");
             p.Kill();
@@ -133,7 +133,7 @@ namespace CzytnikOdbic.Testy
             string f = NowyFolder();
             Pisz(f, Powrot.PlikOk, "2.8");
             var p = Spij("30");
-            Rowne(false, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(1), Krok), "inna wersja w pliku");
+            Rowne(Powrot.Wynik.Blad, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(1), Krok, () => false), "inna wersja w pliku");
             Rowne(true, p.HasExited, "proces zatrzymany");
         }
         static void TestProcesSieZakonczyl()
@@ -141,21 +141,33 @@ namespace CzytnikOdbic.Testy
             string f = NowyFolder();
             var p = Spij("0.2");
             var t = DateTime.Now;
-            Rowne(false, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(5), Krok), "proces sie zakonczyl");
+            Rowne(Powrot.Wynik.Blad, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(5), Krok, () => false), "proces sie zakonczyl");
             Rowne(true, (DateTime.Now - t).TotalSeconds < 2, "wykryte szybko, bez czekania na limit");
         }
         static void TestLimit()
         {
             string f = NowyFolder();
             var p = Spij("30");
-            Rowne(false, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(1), Krok), "minal limit");
+            Rowne(Powrot.Wynik.Blad, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(1), Krok, () => false), "minal limit");
             Rowne(true, p.HasExited, "zawieszony proces zatrzymany");
         }
         static void TestPotwierdzZapisujeWersje()
         {
             string f = NowyFolder();
             Powrot.Potwierdz(f);
-            Rowne(Wer.Wersja, Czytaj(f, Powrot.PlikOk), "numer biezacej wersji");
+            Rowne(Powrot.WersjaProgramu().ToString(), Czytaj(f, Powrot.PlikOk), "wersja z metadanych exe (ta sama, ktora czyta straznik)");
+        }
+        static void TestWersjaProgramuZgodnaZWer()
+        {
+            // przypomina o podniesieniu obu numerow przy wydaniu (AssemblyVersion i Wer.Wersja)
+            Rowne(Wer.Wersja, Powrot.WersjaProgramu().ToString(), "Wer.Wersja = AssemblyVersion (Major.Minor)");
+        }
+        static void TestKoniecSesji()
+        {
+            // wylogowanie/zamykanie Windows przed potwierdzeniem: nie wolno uznac wersji za zla
+            string f = NowyFolder();
+            var p = Spij("0.2");
+            Rowne(Powrot.Wynik.KoniecSesji, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(5), Krok, () => true), "koniec sesji");
         }
     }
 }

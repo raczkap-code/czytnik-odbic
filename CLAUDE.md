@@ -23,7 +23,11 @@ klasa `Aktualizacja`). Dlatego:
   sprawdzeniu czytników). Bez potwierdzenia przywraca pliki z `poprzednia_wersja\`, blokuje złą wersję
   (`zablokowana_wersja.txt`) i uruchamia się ponownie. Chroni tylko przed wersją, która nie startuje;
   błąd ujawniający się później nadal trafi do wszystkich placówek. Chroni aktualizacje wykonywane
-  przez wersję, która ma ten mechanizm (czyli dopiero przejście z 2.9 na wyższą). Nie zmieniaj nazw
+  przez wersję, która ma ten mechanizm (czyli dopiero przejście z 2.9 na wyższą). Zamknięcie Windows
+  lub wylogowanie przed potwierdzeniem nie powoduje powrotu. Luka: jeśli komputer zostanie wtedy
+  uruchomiony ponownie, a nowa wersja nie startuje, autostart uruchamia ją bez strażnika. Potwierdzenie
+  zawiera wersję z `AssemblyVersion`, więc numery w `Rdzen.cs` muszą się zgadzać (pilnuje tego test
+  `TestWersjaProgramuZgodnaZWer`). Nie zmieniaj nazw
   tych plików ani znaczenia potwierdzenia bez zachowania zgodności ze starszymi strażnikami.
 - Aktualizacja podmienia tylko `CzytnikOdbic.exe`, `WERSJE.txt` i `Instrukcja.pdf`.
   Zmiana bibliotek DLL wymaga ponownej instalacji w placówkach.
