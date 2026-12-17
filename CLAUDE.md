@@ -48,7 +48,7 @@ klasa `Aktualizacja`). Dlatego:
 mcs -target:winexe -platform:x86 -optimize+ -out:CzytnikOdbic.exe \
   -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll \
   -r:System.Windows.Forms.dll -r:System.Drawing.dll \
-  src/Rdzen.cs src/Okna.cs src/Program.cs src/Raporty.cs src/Zegar.cs src/Siec.cs
+  src/Rdzen.cs src/Okna.cs src/Program.cs src/Raporty.cs src/Zegar.cs src/Siec.cs src/Powrot.cs
 
 # instalator: do instalator/pliki/ (folder w .gitignore) trafiaja CzytnikOdbic.exe, WERSJE.txt,
 # Instrukcja.pdf oraz BS_SDK.dll, libeay32.dll, ssleay32.dll wypakowane z poprzedniego
@@ -57,6 +57,10 @@ makensis -DWERSJA=X.Y Instalator.nsi     # wynik: instalator/CzytnikOdbic-Instal
 ```
 
 Kompilacja bez błędów i ostrzeżeń jest warunkiem wydania.
+
+Testy (logika niezależna od okien, `tests/Testy.cs`): `tests/uruchom.sh`. Wynik `WSZYSTKIE TESTY OK`
+i kod wyjścia 0 są warunkiem wydania. Nowe pliki w `src/` dopisuj do obu poleceń kompilacji
+(tu i w README).
 
 ## Pliki
 

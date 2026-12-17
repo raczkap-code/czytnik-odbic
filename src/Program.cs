@@ -226,12 +226,10 @@ namespace CzytnikOdbic
             return c2;
         }
 
-        // Nazwa najnowszej paczki z wersja wyzsza od biezacej albo null.
+        // Nazwa najnowszej paczki z wersja wyzsza od biezacej (z pominieciem zablokowanej) albo null.
         static string Najnowsza(IEnumerable<string> nazwy)
         {
-            var naj = nazwy.Where(n => n.StartsWith("Czytnik-odbic-v", StringComparison.OrdinalIgnoreCase) && n.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && WersjaZNazwy(n) != null)
-                           .OrderByDescending(WersjaZNazwy).FirstOrDefault();
-            return naj != null && WersjaZNazwy(naj) > Teraz ? naj : null;
+            return Powrot.WybierzPaczke(nazwy, Teraz, Powrot.Zablokowana(Wer.Folder));
         }
 
         // Rozpakowuje paczke; zwraca folder tymczasowy i wersje programu z paczki.
