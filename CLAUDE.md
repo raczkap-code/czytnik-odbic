@@ -155,6 +155,9 @@ Rozmów z czatu Claude nie da się odczytać: to, czego tu brakuje, dopisuje wł
 - Placówki to przedszkola miejskie w Bytomiu. Numery: 2, 3, 4, 5, 8 (integracyjne), 9, 10, 12, 14, 15, 16, 18,
   20, 21, 24, 25, 29, 30, 31, 32, 33, 35, 36, 39, 40, 42, 43, 44, 45, 48, 49, 51, 52, 53, 54, 56, 58, 59, 63.
   Kontakty do nich są w dashboardzie „Czytniki odbić – stan placówek” (Claude), nie w repozytorium.
+- Stan z 17 grudnia 2026 (arkusz monitoringu): raportuje 32 z 39 placówek. Nie raportują: 16, 29, 30, 32, 42, 43, 58
+  (brak programu, brak internetu albo inna nazwa w raporcie). W nr 33 program nie łączy się z czytnikiem
+  (192.168.1.113). Nazwy placówek w raportach są wpisywane ręcznie i różnią się zapisem, więc dopasowuj po numerze.
 - Pracownicy cofają czasem datę w komputerze, np. do księgowania wstecz. Od 2.4 program wykrywa złą
   datę (czas z internetu, `najpozniejszy_czas.txt`) i wtedy nie zmienia zegara czytników ani nie pobiera
   złego dnia. Czytnika z dobrą datą nie cofa o więcej niż 15 minut (poza zmianą czasu).
