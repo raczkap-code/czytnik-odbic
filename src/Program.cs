@@ -22,7 +22,9 @@ namespace CzytnikOdbic
         public const string Tytul = "Czytnik odbić";
         public static Mutex Blokada;
         public static bool MamBlokade;
-        static string ExePath { get { return Assembly.GetExecutingAssembly().Location; } }
+        public static bool PoAktualizacji;          // uruchomiony przez aktualizacje (albo straznika)
+        public static Action Straznik;              // tryb straznika po aktualizacji, wykonywany po zamknieciu okna
+        public static string ExePath { get { return Assembly.GetExecutingAssembly().Location; } }
 
         public static void Okno(string tekst, MessageBoxIcon ikona = MessageBoxIcon.Information)
         {
@@ -60,7 +62,8 @@ namespace CzytnikOdbic
 
             if (a.Contains("test")) { Diagnostyka.Test(u); return 0; }
             // pierwsze uruchomienie bez instalatora (z rozpakowanego ZIP) = instalacja: ustawienia + autostart
-            if (!u.Skonfigurowane && !a.Contains("poaktualizacji")) a.Add("instaluj");
+            PoAktualizacji = a.Contains("poaktualizacji");
+            if (!u.Skonfigurowane && !PoAktualizacji) a.Add("instaluj");
 
             // Tylko jedna kopia programu na komputerze. Po aktualizacji nowa kopia czeka na zamkniecie starej.
             Blokada = new Mutex(false, @"Global\CzytnikOdbicTray");
@@ -90,6 +93,7 @@ namespace CzytnikOdbic
 
             Application.Run(new Zasobnik(u));
             try { Blokada.ReleaseMutex(); } catch { }
+            if (Straznik != null) Straznik();
             return 0;
         }
 
@@ -126,9 +130,9 @@ namespace CzytnikOdbic
             if (!cicho) Okno("Program usunięty z autostartu i zatrzymany.");
         }
 
-        public static void UruchomPonownie()
+        public static Process UruchomPonownie()
         {
-            Process.Start(new ProcessStartInfo(ExePath, "/poaktualizacji") { WorkingDirectory = Wer.Folder, UseShellExecute = false });
+            return Process.Start(new ProcessStartInfo(ExePath, "/poaktualizacji") { WorkingDirectory = Wer.Folder, UseShellExecute = false });
         }
     }
 
@@ -349,6 +353,7 @@ namespace CzytnikOdbic
         readonly string plikPoAktualizacji = Path.Combine(Wer.Folder, "zaktualizowano.txt");
         readonly Dictionary<string, DateTime> pierwszaProba = new Dictionary<string, DateTime>();
         bool zajety;
+        bool potwierdzonoStart;
         DateTime? ostatnieSzukanie, nastepnaKontrola, ostatniaAktualizacja;
         readonly HashSet<string> zgloszoneKonflikty = new HashSet<string>();
         DateTime? ostatniRaport;
@@ -404,7 +409,16 @@ namespace CzytnikOdbic
 
             Dziennik.Log("Start programu v" + Wer.Wersja + " (exe; lokalizacja: " + u.Lokalizacja + "; znane czytniki: " +
                 (czytniki.Count > 0 ? string.Join("; ", czytniki.Select(c => "ID " + c.Id + " @ " + c.Adres)) : "brak - zostana wyszukane") + "; pliki: " + u.FolderPlikow + ")");
-            if (File.Exists(plikPoAktualizacji))
+            string plikPrzywrocono = Path.Combine(Wer.Folder, Powrot.PlikPrzywrocono);
+            if (File.Exists(plikPrzywrocono))
+            {
+                string[] w = (File.ReadAllText(plikPrzywrocono).Trim() + ";").Split(';');
+                try { File.Delete(plikPrzywrocono); } catch { }
+                try { File.Delete(plikPoAktualizacji); } catch { }
+                Dziennik.Log("Start po powrocie: wersja " + w[0] + " nie uruchomila sie, dziala wersja " + Wer.Wersja);
+                Dymek("Nowa wersja " + w[0] + " nie uruchomiła się – przywrócono wersję " + Wer.Wersja + ".", ToolTipIcon.Warning);
+            }
+            else if (File.Exists(plikPoAktualizacji))
             {
                 string poprz = File.ReadAllText(plikPoAktualizacji).Trim();
                 try { File.Delete(plikPoAktualizacji); } catch { }
@@ -788,6 +802,12 @@ namespace CzytnikOdbic
             {
                 nastepnaKontrola = DateTime.Now.AddMinutes(u.KontrolaMin);
                 Kontrola(false, false);
+                if (Program.PoAktualizacji && !potwierdzonoStart)
+                {
+                    // straznik starej wersji czeka na to potwierdzenie (Powrot.Pilnuj)
+                    potwierdzonoStart = true;
+                    try { Powrot.Potwierdz(Wer.Folder); } catch (Exception e) { Dziennik.Log("Nie moge zapisac potwierdzenia startu: " + e.Message); }
+                }
             }
             else if (zalegle && (DateTime.Now - start).TotalMinutes >= u.OpoznienieMin && !pierwszaProba.ContainsKey(wczoraj))
                 Kontrola(false, false);
@@ -801,6 +821,8 @@ namespace CzytnikOdbic
             foreach (var c in czytniki.Where(c => !c.Ok && c.BrakOd.HasValue && (DateTime.Now - c.BrakOd.Value).TotalMinutes >= 15))
                 problemy.Add("brak połączenia z: " + c.Nazwa + " (od " + c.BrakOd.Value.ToString("dd.MM HH:mm") + ")");
             if (!czas.PcWiarygodny) problemy.Add(czas.Problem);
+            var zablokowana = Powrot.Zablokowana(Wer.Folder);
+            if (zablokowana != null && zablokowana > Version.Parse(Wer.Wersja)) problemy.Add("aktualizacja do " + zablokowana + " nie powiodła się – działa " + Wer.Wersja);
             var ost = OstatniDzien();
             var wczoraj = (czas.Wzorzec.HasValue ? czas.Teraz : DateTime.Now).Date.AddDays(-1);
             if ((DateTime.Now - start).TotalMinutes > u.OpoznienieMin + 15 && (!ost.HasValue || ost.Value < wczoraj))
@@ -934,7 +956,10 @@ namespace CzytnikOdbic
                 else
                 {
                     Dziennik.Log("Sprawdzanie aktualizacji: wersja " + Wer.Wersja + " jest najnowsza");
-                    if (recznie) Program.Okno("Masz najnowszą wersję programu (" + Wer.Wersja + ").");
+                    var zablokowana = Powrot.Zablokowana(Wer.Folder);
+                    if (recznie && zablokowana != null && zablokowana > Version.Parse(Wer.Wersja))
+                        Program.Okno("Masz wersję " + Wer.Wersja + ". Wersja " + zablokowana + " jest pomijana, bo nie uruchomiła się na tym komputerze.\nMożna ją zainstalować przez „Aktualizuj z pliku…”.", MessageBoxIcon.Warning);
+                    else if (recznie) Program.Okno("Masz najnowszą wersję programu (" + Wer.Wersja + ").");
                 }
             }
             catch (Exception e)
@@ -963,10 +988,20 @@ namespace CzytnikOdbic
                     if (!recznie || MessageBox.Show("Paczka zawiera wersję " + wersja + ", a działa wersja " + Wer.Wersja + ".\nZainstalować mimo to?", Program.Tytul, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                     { try { Directory.Delete(tmp, true); } catch { } return; }
                 }
+                if (!recznie && wersja.Equals(Powrot.Zablokowana(Wer.Folder)))
+                {
+                    Dziennik.Log("Pomijam paczke " + zip + ": wersja " + wersja + " jest zablokowana (nie uruchomila sie na tym komputerze)");
+                    try { Directory.Delete(tmp, true); } catch { }
+                    return;
+                }
                 Aktualizacja.Zainstaluj(tmp);
                 File.WriteAllText(plikPoAktualizacji, Wer.Wersja);
+                try { File.Delete(Path.Combine(Wer.Folder, Powrot.PlikOk)); } catch { }
                 Dziennik.Log("Aktualizacja z wersji " + Wer.Wersja + " do " + wersja + " (" + zip + ") - ponowne uruchomienie");
-                Program.UruchomPonownie();
+                var nowy = Program.UruchomPonownie();
+                var stara = Version.Parse(Wer.Wersja);
+                string exe = Program.ExePath;
+                Program.Straznik = () => Powrot.Pilnuj(exe, wersja, stara, nowy);
                 Zakoncz();
             }
             catch (Exception e)
