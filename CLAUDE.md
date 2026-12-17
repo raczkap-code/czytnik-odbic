@@ -13,8 +13,10 @@ Zainstalowane programy co 12 godzin (i 2 minuty po starcie) czytają
 `wydania/najnowsza.txt` z gałęzi `main` na GitHubie i same się aktualizują (`src/Program.cs`,
 klasa `Aktualizacja`). Dlatego:
 
-- **Nie zmieniaj niczego w folderze `wydania/` ani nie wypychaj na `main` bez wyraźnej zgody.**
-  Pracuj na gałęzi roboczej, a o scaleniu decyduje właściciel.
+- **Przed każdym wydaniem zapytaj właściciela: „Wydać wersję X.Y?”**, podając krótko, co się zmienia.
+  Dopiero po wyraźnym „tak” w tej samej rozmowie wypchnij wydanie **prosto na `main`** (bez pull
+  requestu). Zgoda dotyczy tylko jednego, konkretnego wydania, a nie kolejnych.
+  Do tego czasu pracuj na gałęzi roboczej i nie zmieniaj `wydania/` na `main`.
 - Paczki nie są podpisane, a automatyczny powrót do poprzedniej wersji nie istnieje.
   Błąd w wydaniu może wyłączyć program we wszystkich placówkach i nie naprawi się sam.
 - Aktualizacja podmienia tylko `CzytnikOdbic.exe`, `WERSJE.txt` i `Instrukcja.pdf`.
@@ -30,9 +32,31 @@ klasa `Aktualizacja`). Dlatego:
 - Bez PowerShella, skryptów `.ps1` i `.bat`. Windows Defender traktował je jako podejrzane (wersja 2.5).
 - Program nie wymaga uprawnień administratora: autostart przez rejestr użytkownika, folder `C:\Odbicia`.
 - Tylko jedna kopia programu na komputerze (mutex `Global\CzytnikOdbicTray`).
-- Biblioteki DLL (`BS_SDK.dll`, OpenSSL 1.0.2u 32-bit) **nie są w repozytorium** (licencja Suprema).
-  W środowisku Linux nie da się uruchomić programu ani zbudować instalatora. Kod można najwyżej
-  skompilować kontrolnie (np. Mono `mcs`). Testy z czytnikami robi właściciel na Windows.
+- Biblioteki DLL (`BS_SDK.dll`, `libeay32.dll`, `ssleay32.dll` – OpenSSL 1.0.2u 32-bit) **nie są
+  w repozytorium jako osobne pliki** (licencja Suprema). Są w paczce `wydania/Czytnik-odbic-pelny.zip`.
+- Programu nie da się tu uruchomić (Windows, czytniki w sieci placówki). Testy z czytnikami może zrobić
+  tylko właściciel na Windows. Przed wydaniem zaproponuj test, jeśli zmiana dotyczy komunikacji
+  z czytnikiem, zegara, sieci albo formatu CSV.
+
+## Budowa w Claude Code (Linux)
+
+Środowisko „czytnik-odbic” instaluje `mono-mcs`, `mono-devel` i `nsis`. Gdyby ich brakowało:
+`apt-get install -y mono-mcs mono-devel nsis`. Pliki pośrednie buduj poza repozytorium.
+
+```bash
+# program (to samo co csc.exe z README; wynik zgodny z dotychczasowymi wydaniami)
+mcs -target:winexe -platform:x86 -optimize+ -out:CzytnikOdbic.exe \
+  -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll \
+  -r:System.Windows.Forms.dll -r:System.Drawing.dll \
+  src/Rdzen.cs src/Okna.cs src/Program.cs src/Raporty.cs src/Zegar.cs src/Siec.cs
+
+# instalator: do instalator/pliki/ (folder w .gitignore) trafiaja CzytnikOdbic.exe, WERSJE.txt,
+# Instrukcja.pdf oraz BS_SDK.dll, libeay32.dll, ssleay32.dll wypakowane z poprzedniego
+# wydania/Czytnik-odbic-pelny.zip; potem w folderze instalator/:
+makensis -DWERSJA=X.Y Instalator.nsi     # wynik: instalator/CzytnikOdbic-Instalator.exe
+```
+
+Kompilacja bez błędów i ostrzeżeń jest warunkiem wydania.
 
 ## Pliki
 
@@ -67,12 +91,20 @@ klasa `Aktualizacja`). Dlatego:
    `src/Rdzen.cs` (`AssemblyVersion`, `AssemblyFileVersion`, `Wer.Wersja`, `Wer.Data`)
    oraz domyślny `WERSJA` w `instalator/Instalator.nsi`.
 2. Dopisać wpis na górze `WERSJE.txt`. W razie potrzeby zaktualizować `Instrukcja.pdf`.
-3. Właściciel kompiluje na Windows (polecenie w README) i testuje z czytnikiem.
-4. W folderze `wydania/` (tylko za zgodą właściciela):
-   - dodać `Czytnik-odbic-vX.Y.zip` (`CzytnikOdbic.exe`, `WERSJE.txt`, `Instrukcja.pdf`),
-   - zmienić `najnowsza.txt` na nazwę nowej paczki,
-   - podmienić `CzytnikOdbic-Instalator.exe` i `Czytnik-odbic-pelny.zip`.
-5. Numer w nazwie paczki musi być równy wersji w pliku exe. Inaczej aktualizacja się nie wykona.
+3. Zbudować program i instalator (sekcja „Budowa w Claude Code”).
+4. Przygotować pliki w folderze `wydania/`:
+   - `Czytnik-odbic-vX.Y.zip` – pliki w podfolderze `Odbicia/`: `CzytnikOdbic.exe`, `WERSJE.txt`,
+     `Instrukcja.pdf` (jak w poprzednich paczkach),
+   - `Czytnik-odbic-pelny.zip` – bez podfolderu: `CzytnikOdbic.exe`, 3 biblioteki DLL, `WERSJE.txt`,
+     `Instrukcja.pdf`, `JAK-ZAINSTALOWAC.txt` (przenieść z poprzedniej pełnej paczki),
+   - nowy `CzytnikOdbic-Instalator.exe`,
+   - `najnowsza.txt` z nazwą nowej paczki – zmienić **na końcu**, bo ta zmiana uruchamia aktualizacje.
+5. Sprawdzić: numer w nazwie paczki = wersja w pliku exe (inaczej aktualizacja się nie wykona),
+   a paczka da się otworzyć i zawiera `CzytnikOdbic.exe`.
+6. Zapytać właściciela „Wydać wersję X.Y?” i po „tak” wypchnąć na `main` jednym commitem
+   `Wydanie X.Y: opis`. Potem sprawdzić, że
+   `https://raw.githubusercontent.com/raczkap-code/czytnik-odbic/main/wydania/najnowsza.txt`
+   wskazuje nową paczkę.
 
 ## Wiedza z wcześniejszych rozmów (do uzupełnienia przez właściciela)
 
