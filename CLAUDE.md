@@ -17,8 +17,14 @@ klasa `Aktualizacja`). Dlatego:
   Dopiero po wyraźnym „tak” w tej samej rozmowie wypchnij wydanie **prosto na `main`** (bez pull
   requestu). Zgoda dotyczy tylko jednego, konkretnego wydania, a nie kolejnych.
   Do tego czasu pracuj na gałęzi roboczej i nie zmieniaj `wydania/` na `main`.
-- Paczki nie są podpisane, a automatyczny powrót do poprzedniej wersji nie istnieje.
-  Błąd w wydaniu może wyłączyć program we wszystkich placówkach i nie naprawi się sam.
+- Paczki nie są podpisane.
+- **Automatyczny powrót do poprzedniej wersji** (`src/Powrot.cs`, od wersji 2.9): po aktualizacji stara
+  wersja zostaje jako strażnik i czeka 5 minut, aż nowa zapisze `uruchomiono_ok.txt` (po pierwszym
+  sprawdzeniu czytników). Bez potwierdzenia przywraca pliki z `poprzednia_wersja\`, blokuje złą wersję
+  (`zablokowana_wersja.txt`) i uruchamia się ponownie. Chroni tylko przed wersją, która nie startuje;
+  błąd ujawniający się później nadal trafi do wszystkich placówek. Chroni aktualizacje wykonywane
+  przez wersję, która ma ten mechanizm (czyli dopiero przejście z 2.9 na wyższą). Nie zmieniaj nazw
+  tych plików ani znaczenia potwierdzenia bez zachowania zgodności ze starszymi strażnikami.
 - Aktualizacja podmienia tylko `CzytnikOdbic.exe`, `WERSJE.txt` i `Instrukcja.pdf`.
   Zmiana bibliotek DLL wymaga ponownej instalacji w placówkach.
 - Nowa wersja musi się uruchamiać na danych starych wersji (`ustawienia.ini`, `czytniki.txt`,
@@ -71,6 +77,8 @@ i kod wyjścia 0 są warunkiem wydania. Nowe pliki w `src/` dopisuj do obu polec
 | `src/Okna.cs` | okna: ustawienia, zakres dni, okno tekstowe, zmiana adresu IP |
 | `src/Siec.cs` | odczyt i zmiana adresu IP czytnika (UDP po ID albo TCP) |
 | `src/Zegar.cs` | ochrona przed cofniętą datą komputera (czas z internetu, `najpozniejszy_czas.txt`) |
+| `src/Powrot.cs` | powrót do poprzedniej wersji: blokada złej wersji, kopia plików, strażnik |
+| `tests/` | testy logiki bez okien (`tests/uruchom.sh`) |
 | `src/Raporty.cs` | raporty stanu do arkusza monitoringu Google (bez odbić i numerów kart) |
 | `monitoring/Monitoring-Kod.gs` | Google Apps Script arkusza monitoringu |
 | `instalator/Instalator.nsi` | instalator NSIS |
