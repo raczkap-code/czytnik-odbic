@@ -152,6 +152,9 @@ Rozmów z czatu Claude nie da się odczytać: to, czego tu brakuje, dopisuje wł
 ### Placówki i pracownicy
 
 - Program działa w **39 placówkach**. Jedno złe wydanie dotyka wszystkich naraz.
+- Placówki to przedszkola miejskie w Bytomiu. Numery: 2, 3, 4, 5, 8 (integracyjne), 9, 10, 12, 14, 15, 16, 18,
+  20, 21, 24, 25, 29, 30, 31, 32, 33, 35, 36, 39, 40, 42, 43, 44, 45, 48, 49, 51, 52, 53, 54, 56, 58, 59, 63.
+  Kontakty do nich są w dashboardzie „Czytniki odbić – stan placówek” (Claude), nie w repozytorium.
 - Pracownicy cofają czasem datę w komputerze, np. do księgowania wstecz. Od 2.4 program wykrywa złą
   datę (czas z internetu, `najpozniejszy_czas.txt`) i wtedy nie zmienia zegara czytników ani nie pobiera
   złego dnia. Czytnika z dobrą datą nie cofa o więcej niż 15 minut (poza zmianą czasu).
@@ -189,7 +192,7 @@ Rozmów z czatu Claude nie da się odczytać: to, czego tu brakuje, dopisuje wł
 ### Do uzupełnienia przez właściciela
 
 <!-- Czego nie da się odczytać z plików: wymagania programu obecności (nazwa, sposób wczytywania CSV),
-     lista placówek, czytniki o nietypowym zachowaniu, pomysły odrzucone na czacie i powody,
+     czytniki o nietypowym zachowaniu, pomysły odrzucone na czacie i powody,
      plany na kolejne wersje. -->
 
 - 
