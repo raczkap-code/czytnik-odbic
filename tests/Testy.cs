@@ -110,5 +110,52 @@ namespace CzytnikOdbic.Testy
             Rowne("A", Czytaj(f, "CzytnikOdbic.exe"), "exe przywrocony");
             Rowne(false, File.Exists(Path.Combine(f, "Instrukcja.pdf")), "brak instrukcji nie tworzy pliku");
         }
+
+        // ---------- Task 3: straznik ----------
+        static readonly TimeSpan Krok = TimeSpan.FromMilliseconds(100);
+        static System.Diagnostics.Process Spij(string sekundy)
+        {
+            return System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("sleep", sekundy) { UseShellExecute = false });
+        }
+
+        static void TestPotwierdzenie()
+        {
+            string f = NowyFolder();
+            var p = Spij("30");
+            new System.Threading.Thread(() => { System.Threading.Thread.Sleep(300); Pisz(f, Powrot.PlikOk, "2.9"); }).Start();
+            Rowne(true, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(10), Krok), "potwierdzono");
+            Rowne(false, File.Exists(Path.Combine(f, Powrot.PlikOk)), "plik potwierdzenia usuniety");
+            Rowne(false, p.HasExited, "nowa wersja dziala dalej");
+            p.Kill();
+        }
+        static void TestInnaWersjaWPliku()
+        {
+            string f = NowyFolder();
+            Pisz(f, Powrot.PlikOk, "2.8");
+            var p = Spij("30");
+            Rowne(false, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(1), Krok), "inna wersja w pliku");
+            Rowne(true, p.HasExited, "proces zatrzymany");
+        }
+        static void TestProcesSieZakonczyl()
+        {
+            string f = NowyFolder();
+            var p = Spij("0.2");
+            var t = DateTime.Now;
+            Rowne(false, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(5), Krok), "proces sie zakonczyl");
+            Rowne(true, (DateTime.Now - t).TotalSeconds < 2, "wykryte szybko, bez czekania na limit");
+        }
+        static void TestLimit()
+        {
+            string f = NowyFolder();
+            var p = Spij("30");
+            Rowne(false, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(1), Krok), "minal limit");
+            Rowne(true, p.HasExited, "zawieszony proces zatrzymany");
+        }
+        static void TestPotwierdzZapisujeWersje()
+        {
+            string f = NowyFolder();
+            Powrot.Potwierdz(f);
+            Rowne(Wer.Wersja, Czytaj(f, Powrot.PlikOk), "numer biezacej wersji");
+        }
     }
 }

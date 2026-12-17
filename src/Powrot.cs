@@ -79,6 +79,64 @@ namespace CzytnikOdbic
             return true;
         }
 
+        // ---------- straznik ----------
+        // Nowa wersja (uruchomiona po aktualizacji) zglasza, ze dziala.
+        public static void Potwierdz(string folder)
+        {
+            File.WriteAllText(Path.Combine(folder, PlikOk), Wer.Wersja);
+        }
+
+        static bool Potwierdzono(string folder, Version nowa)
+        {
+            try
+            {
+                string p = Path.Combine(folder, PlikOk);
+                Version v;
+                if (!File.Exists(p) || !Version.TryParse(File.ReadAllText(p).Trim(), out v) || !v.Equals(nowa)) return false;
+                File.Delete(p);
+                return true;
+            }
+            catch { return false; }   // plik w trakcie zapisu - sprobuj w nastepnym kroku
+        }
+
+        // true, gdy nowa wersja potwierdzila start; false, gdy sie zakonczyla albo minal limit (wtedy jest zatrzymywana).
+        public static bool CzekajNaPotwierdzenie(System.Diagnostics.Process nowy, Version nowa, string folder, TimeSpan limit, TimeSpan krok)
+        {
+            var koniec = DateTime.UtcNow + limit;
+            while (true)
+            {
+                if (Potwierdzono(folder, nowa)) return true;
+                if (nowy.HasExited) return Potwierdzono(folder, nowa);
+                if (DateTime.UtcNow >= koniec) break;
+                System.Threading.Thread.Sleep(krok);
+            }
+            try { if (!nowy.HasExited) { nowy.Kill(); nowy.WaitForExit(10000); } } catch { }
+            return false;
+        }
+
+        // Tryb straznika starej wersji po aktualizacji: 5 minut na potwierdzenie, inaczej powrot.
+        public static void Pilnuj(string exe, Version nowa, Version stara, System.Diagnostics.Process nowy)
+        {
+            string folder = Path.GetDirectoryName(exe);
+            Dziennik.Log("Straznik: czekam na potwierdzenie startu wersji " + nowa);
+            if (CzekajNaPotwierdzenie(nowy, nowa, folder, TimeSpan.FromMinutes(5), TimeSpan.FromSeconds(2)))
+            {
+                Odblokuj(folder, nowa);
+                Dziennik.Log("Straznik: wersja " + nowa + " uruchomila sie poprawnie");
+                return;
+            }
+            Dziennik.Log("UWAGA: wersja " + nowa + " nie uruchomila sie w ciagu 5 minut - powrot do wersji " + stara);
+            try { Zablokuj(folder, nowa); } catch (Exception e) { Dziennik.Log("Nie moge zapisac blokady wersji: " + e.Message); }
+            if (PrzywrocKopie(folder, exe))
+            {
+                try { File.WriteAllText(Path.Combine(folder, PlikPrzywrocono), nowa + ";" + stara); } catch { }
+                Dziennik.Log("Przywrocono wersje " + stara);
+            }
+            else Dziennik.Log("Nie udalo sie przywrocic wersji " + stara + " (brak kopii w " + FolderKopii + ") - uruchamiam wersje " + nowa);
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "/poaktualizacji") { WorkingDirectory = folder, UseShellExecute = false }); }
+            catch (Exception e) { Dziennik.Log("Straznik: nie moge uruchomic programu: " + e.Message); }
+        }
+
         // Do 10 prob co 1 s (plik moze byc jeszcze zablokowany przez konczacy sie proces).
         static bool KopiujZPonowieniem(string z, string cel)
         {
