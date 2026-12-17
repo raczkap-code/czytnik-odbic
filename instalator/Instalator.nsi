@@ -4,7 +4,7 @@
 
 Unicode true
 !ifndef WERSJA
-  !define WERSJA "2.8"
+  !define WERSJA "2.9"
 !endif
 !define NAZWA "Czytnik odbic"
 !define KLUCZ_ODINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\CzytnikOdbic"
