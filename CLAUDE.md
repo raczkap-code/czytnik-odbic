@@ -122,9 +122,73 @@ i kod wyjścia 0 są warunkiem wydania. Nowe pliki w `src/` dopisuj do obu polec
    `https://raw.githubusercontent.com/raczkap-code/czytnik-odbic/main/wydania/najnowsza.txt`
    wskazuje nową paczkę.
 
-## Wiedza z wcześniejszych rozmów (do uzupełnienia przez właściciela)
+## Wiedza z wcześniejszych rozmów
 
-<!-- Ustalenia, których nie widać w kodzie: zachowanie czytników w konkretnych placówkach,
-     wymagania programu obecności, pomysły odrzucone i powody, plany na kolejne wersje. -->
+Zebrane z historii wersji (`WERSJE.txt`), instrukcji, dokumentów w Claude Docs i rozmów w Claude Code.
+Rozmów z czatu Claude nie da się odczytać: to, czego tu brakuje, dopisuje właściciel.
+
+### Skąd program
+
+- Od grudnia 2026 BioStar 1 nie działa przy bieżącej dacie. Awaryjnie uruchamiano go z przestawioną
+  datą komputera (6 grudnia) – dokument „Instrukcja: awaryjne pobieranie odbić z BioStara”
+  (Claude Docs, 2026-12-09). Czytnik odbić zastępuje BioStar od wersji 1.0 (2026-12-11).
+- Wersje 1.x były w PowerShellu. Od 2.0 jest jeden plik `CzytnikOdbic.exe` w C#. Od 2.5 nie ma żadnych
+  wywołań PowerShella, bo Windows Defender na Windows 11 uznawał instalator za podejrzany.
+- Instalator i exe nie są podpisane cyfrowo. Przy instalacji pojawia się okno SmartScreen
+  („Więcej informacji” → „Uruchom mimo to”), co opisuje instrukcja.
+
+### Czytniki Suprema
+
+- Zdarzenia: `0x27/0x2F` = „Verify Success(Card Only)” – potwierdzone, tak wygląda każde odbicie karty.
+  `0xD3`/`0xD4` (Socket Connected/Disconnected) rozpoznane. `0x8A` (Door Relay On?) do potwierdzenia
+  na czytniku 19160 (`Opisy` w `src/Rdzen.cs`).
+- Po zaniku prądu czytnik potrafi wrócić do adresu fabrycznego `192.168.0.1`, przez co kilka czytników
+  ma ten sam adres. Od 2.7 program sam przywraca adres zapisany w `czytniki.txt` (`PrzywracajAdresy`).
+- Po zaniku prądu czytnik traci też datę. Program poprawia zegar czytników i zmianę czasu letni/zimowy.
+- Wersje 1.0/1.1 dopisywały nieistniejący „Czytnik 1” (ID 0). Od 1.4 jest pomijany – nie usuwaj tego warunku.
+- BioStar może działać równolegle z programem (od 1.3). Gdy nie ma połączenia z czytnikiem, a BioStar
+  działa, program tylko zapisuje to w dzienniku.
+
+### Placówki i pracownicy
+
+- Pracownicy cofają czasem datę w komputerze, np. do księgowania wstecz. Od 2.4 program wykrywa złą
+  datę (czas z internetu, `najpozniejszy_czas.txt`) i wtedy nie zmienia zegara czytników ani nie pobiera
+  złego dnia. Czytnika z dobrą datą nie cofa o więcej niż 15 minut (poza zmianą czasu).
+- Brak pliku za weekend lub święto jest normalny (nikt nie odbijał karty). Po przerwie program nadrabia
+  zaległe dni, każdy do osobnego pliku. Folder z plikami to zwykle `Odbicia` na pulpicie.
+- Instalacja bez instalatora: `Czytnik-odbic-pelny.zip` rozpakowany do `C:\Odbicia` (od 2.6).
+
+### Aktualizacje i monitoring
+
+- Do 2.1 aktualizacje szły z folderu Nextcloud UM Bytom z hasłem. Od 2.2 źródłem jest GitHub bez hasła,
+  a hasło usunięto z programu. Obsługa Nextclouda i folderu zostaje w kodzie (ustawienie
+  `ZrodloAktualizacji`).
+- Monitoring: arkusz Google ze skryptem `monitoring/Monitoring-Kod.gs` (zakładki „Stan placówek”
+  i „Raporty”, e-mail z problemami o 7:00). Klucz `KLUCZ` musi być taki sam w skrypcie i w programie.
+  Raport nie może zawierać odbić ani numerów kart.
+
+### Dokumenty
+
+- Instrukcja obsługi powstaje w Claude Docs („Czytnik odbić – instrukcja obsługi”). Zmiany wprowadza
+  się tam, a potem eksportuje PDF (A4) do `Instrukcja.pdf`. Nie edytuj samego PDF.
+- `Instrukcja.pdf` trafia do placówek tylko w paczce wydania.
+
+### Ustalenia z Claude Code (grudzień 2026)
+
+- Wydania: Claude przygotowuje całość, pyta „Wydać wersję X.Y?” i po „tak” wysyła prosto na `main`.
+- Powrót do poprzedniej wersji: wybrano wariant 1 (awaria w pierwszych 5 minutach). Odłożone:
+  wariant 2 (awarie w pierwszej dobie), podpisywanie paczek, globalna obsługa nieoczekiwanych błędów.
+- Odłożone drobne uwagi z recenzji 2.9 (`src/Powrot.cs`):
+  - dziennik pisze „brak kopii” także wtedy, gdy kopia nie dała się skopiować,
+  - błąd kopii `WERSJE.txt` lub `Instrukcja.pdf` przerywa aktualizację,
+  - nieudany powrót nie daje dymka ani wpisu w raporcie,
+  - brak w dzienniku czasu do potwierdzenia startu,
+  - przywrócona wersja zostawia nieużywany `uruchomiono_ok.txt`.
+
+### Do uzupełnienia przez właściciela
+
+<!-- Czego nie da się odczytać z plików: wymagania programu obecności (nazwa, sposób wczytywania CSV),
+     liczba i lista placówek, czytniki o nietypowym zachowaniu, pomysły odrzucone na czacie i powody,
+     plany na kolejne wersje. -->
 
 - 
