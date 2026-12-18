@@ -224,7 +224,8 @@ namespace CzytnikOdbic
     // ---------------- Informacja o nowej wersji i instrukcja recznej aktualizacji ----------------
     class OknoAktualizacji : Form
     {
-        public OknoAktualizacji(Version nowa, Version biezaca)
+        // DialogResult.Yes = uzytkownik chce zainstalowac z pobranego pliku.
+        public OknoAktualizacji(Version nowa, Version biezaca, string zrodlo)
         {
             Text = "Nowa wersja programu - Czytnik odbić";
             StartPosition = FormStartPosition.CenterScreen;
@@ -237,12 +238,12 @@ namespace CzytnikOdbic
                 Text = Aktualizacja.TrescInstrukcji(nowa, biezaca, Wer.Folder).Replace("\r\n", "\n").Replace("\n", Environment.NewLine)
             };
             var panel = new Panel { Dock = DockStyle.Bottom, Height = 52 };
-            var bPobierz = new Button { Text = "Pobierz nową wersję", Location = new Point(8, 9), Size = new Size(190, 34) };
-            bPobierz.Click += (s, e) => Otworz(Aktualizacja.LinkPaczki);
-            var bFolder = new Button { Text = "Otwórz folder programu", Location = new Point(206, 9), Size = new Size(210, 34) };
-            bFolder.Click += (s, e) => Otworz(Wer.Folder);
-            var bZam = new Button { Text = "Zamknij", Location = new Point(424, 9), Size = new Size(110, 34), DialogResult = DialogResult.OK };
-            panel.Controls.Add(bPobierz); panel.Controls.Add(bFolder); panel.Controls.Add(bZam);
+            string link = Aktualizacja.LinkAktualizacji(nowa, string.IsNullOrEmpty(zrodlo) || !zrodlo.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? Ustawienia.DomyslneZrodlo : zrodlo);
+            var bPobierz = new Button { Text = "Pobierz aktualizację", Location = new Point(8, 9), Size = new Size(200, 34) };
+            bPobierz.Click += (s, e) => Otworz(link);
+            var bInstaluj = new Button { Text = "Zainstaluj z pobranego pliku…", Location = new Point(216, 9), Size = new Size(260, 34), DialogResult = DialogResult.Yes };
+            var bZam = new Button { Text = "Zamknij", Location = new Point(484, 9), Size = new Size(110, 34), DialogResult = DialogResult.OK };
+            panel.Controls.Add(bPobierz); panel.Controls.Add(bInstaluj); panel.Controls.Add(bZam);
             Controls.Add(t); Controls.Add(panel);
             CancelButton = bZam;
         }

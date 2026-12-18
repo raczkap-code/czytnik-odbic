@@ -11,9 +11,10 @@ Program jest zainstalowany w wielu placówkach, a obsługują go osoby nietechni
 
 Od wersji 2.10 program **nie aktualizuje się sam** (antywirusy, np. Norton, uznawały samodzielne
 pobieranie i podmianę pliku za zachowanie wirusa). Co 12 godzin (i 2 minuty po starcie) czyta tylko
-`wydania/najnowsza.txt` z gałęzi `main` na GitHubie (`src/Aktualizacja.cs`). Gdy wersja z nazwy paczki jest
-wyższa od działającej, pokazuje dymek (najwyżej raz dziennie) i okno z instrukcją ręcznej aktualizacji
-(link do `Czytnik-odbic-pelny.zip`, odblokowanie pliku, zamknięcie programu, rozpakowanie do folderu programu).
+plik z gałęzi `main` na GitHubie (`src/Aktualizacja.cs`): od 2.11 `wydania/aktualizacja.txt`
+(nazwa `Czytnik-odbic-aktualizacja-vX.Y.zip`), wersja 2.10 `wydania/najnowsza.txt`. Gdy wersja z nazwy paczki
+jest wyższa od działającej, pokazuje dymek (najwyżej raz dziennie) i okno z przyciskami „Pobierz aktualizację”
+(link do paczki aktualizacji, pobiera przeglądarka) i „Zainstaluj z pobranego pliku…”.
 Właściciel dodatkowo informuje placówki e-mailem. Dlatego:
 
 - **Przed każdym wydaniem zapytaj właściciela: „Wydać wersję X.Y?”**, podając krótko, co się zmienia.
@@ -22,12 +23,22 @@ Właściciel dodatkowo informuje placówki e-mailem. Dlatego:
   Do tego czasu pracuj na gałęzi roboczej i nie zmieniaj `wydania/` na `main`.
 - Zmiana `najnowsza.txt` wywołuje dymek we wszystkich placówkach, a w programach 2.9 i starszych
   **automatyczną aktualizację** do wskazanej paczki. Dlatego `najnowsza.txt` zmieniaj na końcu.
+- **Od 2.11 (stały plik startowy):** `CzytnikOdbic.exe` to stały program startowy (`src/Start/Start.cs`, wersja 1.0.0.0),
+  którego aktualizacje nie zmieniają. Program to `wersje\X.Y\CzytnikOdbic.Logika.dll`; plik startowy wybiera najwyższą
+  nieodrzuconą wersję i wywołuje `CzytnikOdbic.Wejscie.Uruchom(string[])`. Aktualizacja z pliku (`src/Instalator.cs`)
+  wypakowuje tylko bibliotekę (i `WERSJE.txt`, `Instrukcja.pdf`) do nowego folderu, zapisuje próbę (`wersje\proba.txt`)
+  i uruchamia program ponownie (`/restart`). Nowa wersja potwierdza się po pierwszym sprawdzeniu czytników; bez tego
+  po 3 uruchomieniach albo przy wyjątku na starcie plik startowy ją odrzuca (`odrzucone.txt`, `przywrocono.txt`).
+  **Nie zmieniaj** nazw plików i folderów w `src/Start/Wersje.cs`, nazwy typu `CzytnikOdbic.Wejscie`, sygnatury
+  `Uruchom` ani pliku `.config`: plik startowy w placówkach zostaje taki, jaki był w pełnej paczce.
+  Zmiana pliku startowego wymaga ponownego rozpakowania pełnej paczki we wszystkich placówkach.
 - **Stan z wydania 2.10:** `najnowsza.txt` jest celowo „zamrożony” na `Czytnik-odbic-v2.6.zip`, czyli najniższej
   wersji w terenie. Programy 2.6–2.9 aktualizują się tylko do wersji wyższej od własnej, więc nic nie pobierają sami
   (antywirusy uznawały to za zachowanie wirusa). Wersja 2.9 prawdopodobnie nigdzie nie działa (arkusz z 18.12: tylko 2.6 i 2.8).
   Placówki instalują 2.10 ręcznie z `Czytnik-odbic-pelny.zip` po e-mailu właściciela. Nie ustawiaj `najnowsza.txt` na
   nowszą paczkę bez zgody właściciela: wywoła to samoaktualizację starych programów.
-  Dymek „Jest nowa wersja” zadziała dopiero w programach 2.10+, gdy `najnowsza.txt` wskaże wersję wyższą od 2.10.
+  Od 2.11 nowe wydania ogłasza się w `aktualizacja.txt`, a `najnowsza.txt` zostaje na `v2.6` (2.10 i starsze nie
+  dostaną dymka; przejście z nich na 2.11 to jednorazowe rozpakowanie pełnej paczki po e-mailu).
 - Nie da się już naprawić błędnej wersji zdalnie: placówki muszą ją zainstalować ręcznie. Przed wydaniem
   dokładnie testuj i proponuj właścicielowi test na Windows.
 - Paczki i program nie są podpisane cyfrowo (certyfikat jest płatny). Antywirusy mogą go blokować;
@@ -39,8 +50,8 @@ Właściciel dodatkowo informuje placówki e-mailem. Dlatego:
   nazwy pliku, formatu ani warunku zapisu, dopóki w placówkach mogą być programy 2.9. Numery w `Rdzen.cs`
   muszą się zgadzać (pilnuje tego test `TestWersjaProgramuZgodnaZWer`). Program sprząta też pliki
   `*.old.exe` po dawnych aktualizacjach i pokazuje dymek, gdy jest `zaktualizowano.txt` (zapisuje go 2.9).
-- Aktualizacja ręczna to rozpakowanie pełnej paczki nad folderem programu. Nadpisuje `CzytnikOdbic.exe`,
-  biblioteki DLL, `WERSJE.txt` i `Instrukcja.pdf`, a ustawienia (`ustawienia.ini`, `czytniki.txt`, `stan.txt`)
+- Pełna paczka rozpakowana nad folderem programu nadpisuje `CzytnikOdbic.exe`, biblioteki DLL, `WERSJE.txt`
+  i `Instrukcja.pdf` i dodaje `wersje\X.Y`, a ustawienia (`ustawienia.ini`, `czytniki.txt`, `stan.txt`)
   zostają. Nowa wersja musi więc uruchamiać się na danych starych wersji, a nowe ustawienia mają mieć
   bezpieczną wartość domyślną.
 
@@ -64,16 +75,15 @@ Właściciel dodatkowo informuje placówki e-mailem. Dlatego:
 Gdyby ich brakowało: `apt-get install -y mono-mcs mono-devel`. Pliki pośrednie buduj poza repozytorium.
 
 ```bash
-# program (to samo co csc.exe z README; wynik zgodny z dotychczasowymi wydaniami)
-mcs -target:winexe -platform:x86 -optimize+ -out:CzytnikOdbic.exe \
-  -r:System.Windows.Forms.dll -r:System.Drawing.dll \
-  src/Rdzen.cs src/Okna.cs src/Program.cs src/Raporty.cs src/Zegar.cs src/Siec.cs src/Aktualizacja.cs src/Potwierdzenie.cs
+tests/buduj48.sh /tmp/wynik   # CzytnikOdbic.exe (+ .config) i CzytnikOdbic.Logika.dll
 ```
+
+Listę plików źródłowych mają `tests/buduj48.sh`, `tests/uruchom.sh` i README (polecenia `csc.exe`).
 
 Nie ma już instalatora. Biblioteki `BS_SDK.dll`, `libeay32.dll`, `ssleay32.dll` do paczki wypakuj
 z poprzedniego `wydania/Czytnik-odbic-pelny.zip`.
 
-**Wydanie buduj poleceniem `tests/buduj48.sh wynik.exe`**, a nie samym `mcs`. Mono ma nowsze przeciążenia
+**Wydanie buduj poleceniem `tests/buduj48.sh folder`**, a nie samym `mcs`. Mono ma nowsze przeciążenia
 (np. `string.Split(char, StringSplitOptions)`, `TrimEnd(char)`), których nie ma w .NET Framework 4.8 w Windows.
 Program zbudowany zwykłym `mcs` (wersja 2.9 i pierwsza 2.10) uruchamia się w Mono, a w Windows kończy się błędem
 „Nie odnaleziono metody ... String.Split(Char, StringSplitOptions)”. Skrypt pobiera biblioteki odniesienia .NET 4.8
@@ -81,8 +91,16 @@ z nuget.org (host `api.nuget.org`) do `/tmp/ref48` i kompiluje względem nich.
 Kompilacja bez błędów i ostrzeżeń jest warunkiem wydania.
 
 Testy (logika niezależna od okien, `tests/Testy.cs`): `tests/uruchom.sh`. Wynik `WSZYSTKIE TESTY OK`
-i kod wyjścia 0 są warunkiem wydania. Nowe pliki w `src/` dopisuj do obu poleceń kompilacji
-(tu i w README).
+i kod wyjścia 0 są warunkiem wydania.
+
+Symulacja programu (`tests/symulacja.sh`, ok. 4 min; `tests/symulacja.sh pelna` dodaje sprawdzenie nowej wersji, +3 min):
+prawdziwy plik startowy uruchamia program w Mono na wirtualnym ekranie (Xvfb) z atrapą czytnika
+(`tests/symulacja/atrapa_bs_sdk.c`). Sprawdza start, wyszukanie czytnika, aktualizację z pliku, powrót z zepsutej
+wersji, powrót po 3 startach bez potwierdzenia i rozpakowanie pełnej paczki nad starą instalacją. Wynik
+`SYMULACJA OK` jest warunkiem wydania, bo właściciel zwykle nie może testować na Windows. Symulacja nie sprawdza
+SmartScreen, antywirusów, okien ani prawdziwych czytników: zmiany w tych obszarach opisz właścicielowi jako ryzyko.
+Nowe pliki w `src/` dopisuj do `tests/buduj48.sh`, `tests/symulacja.sh`,
+`tests/uruchom.sh` i poleceń `csc.exe` w README.
 
 ## Pliki
 
@@ -93,9 +111,13 @@ i kod wyjścia 0 są warunkiem wydania. Nowe pliki w `src/` dopisuj do obu polec
 | `src/Okna.cs` | okna: ustawienia, zakres dni, okno tekstowe, zmiana adresu IP, instrukcja aktualizacji (`OknoAktualizacji`) |
 | `src/Siec.cs` | odczyt i zmiana adresu IP czytnika (UDP po ID albo TCP) |
 | `src/Zegar.cs` | ochrona przed cofniętą datą komputera (czas z internetu, `najpozniejszy_czas.txt`) |
-| `src/Aktualizacja.cs` | sprawdzenie nowej wersji (`najnowsza.txt`), tekst instrukcji ręcznej aktualizacji, link do paczki |
+| `src/Aktualizacja.cs` | sprawdzenie nowej wersji (`aktualizacja.txt`), tekst instrukcji aktualizacji, linki do paczek |
+| `src/Start/Start.cs`, `src/Start/Wersje.cs` | stały plik startowy `CzytnikOdbic.exe`: wybór wersji z `wersje\`, próba nowej wersji i powrót do poprzedniej (`Wersje.cs` jest też w bibliotece) |
+| `src/Start/CzytnikOdbic.exe.config` | `loadFromRemoteSources`, żeby biblioteka pobrana z internetu dała się załadować |
+| `src/Instalator.cs` | instalacja aktualizacji z pobranego pliku ZIP do `wersje\X.Y`, sprzątanie starych wersji |
+| `paczki/JAK-ZAINSTALOWAC.txt` | instrukcja w pełnej paczce |
 | `src/Potwierdzenie.cs` | potwierdzenie startu dla strażnika wersji 2.9 (`uruchomiono_ok.txt`) |
-| `tests/` | testy logiki bez okien (`tests/uruchom.sh`) |
+| `tests/` | testy logiki bez okien (`tests/uruchom.sh`), budowa wydania (`tests/buduj48.sh`), symulacja programu (`tests/symulacja.sh`) |
 | `src/Raporty.cs` | raporty stanu do arkusza monitoringu Google (bez odbić i numerów kart) |
 | `monitoring/Monitoring-Kod.gs` | Google Apps Script arkusza monitoringu |
 | `WERSJE.txt` | historia zmian, którą widzą użytkownicy |
@@ -118,17 +140,23 @@ i kod wyjścia 0 są warunkiem wydania. Nowe pliki w `src/` dopisuj do obu polec
 1. Numer wersji zmienić we wszystkich miejscach: `src/Rdzen.cs` (`AssemblyVersion`, `AssemblyFileVersion`,
    `Wer.Wersja`, `Wer.Data`). Test `TestWersjaProgramuZgodnaZWer` pilnuje zgodności.
 2. Dopisać wpis na górze `WERSJE.txt`. W razie potrzeby zaktualizować `Instrukcja.pdf`.
-3. Zbudować program przez `tests/buduj48.sh` (sekcja „Budowa w Claude Code”), uruchomić `tests/uruchom.sh`.
-4. Przygotować pliki w folderze `wydania/`:
-   - `Czytnik-odbic-vX.Y.zip` – pliki w podfolderze `Odbicia/`: `CzytnikOdbic.exe`, `WERSJE.txt`,
-     `Instrukcja.pdf` (nazwa wskazuje wersję dla `najnowsza.txt`; z tej paczki aktualizują się jeszcze programy 2.9 i starsze),
-   - `Czytnik-odbic-pelny.zip` – bez podfolderu: `CzytnikOdbic.exe`, 3 biblioteki DLL, `WERSJE.txt`,
-     `Instrukcja.pdf`, `JAK-ZAINSTALOWAC.txt` (przenieść z poprzedniej pełnej paczki i poprawić, jeśli trzeba),
-   - `najnowsza.txt` z nazwą nowej paczki – zmienić **na końcu**, bo ta zmiana wywołuje dymek w placówkach.
-5. Sprawdzić: numer w nazwie paczki = wersja w pliku exe, a paczki dają się otworzyć i zawierają `CzytnikOdbic.exe`.
+3. Zbudować program przez `tests/buduj48.sh` (sekcja „Budowa w Claude Code”), uruchomić `tests/uruchom.sh`
+   i `tests/symulacja.sh`.
+4. Przygotować pliki w folderze `wydania/` poleceniem `tests/paczki.sh wydania` (buduje obie paczki, sprawdza
+   zgodność z .NET 4.8 i bierze biblioteki czytnika z pełnej paczki na `main`):
+   - `Czytnik-odbic-aktualizacja-vX.Y.zip` – bez podfolderu i **bez pliku exe**: `CzytnikOdbic.Logika.dll`,
+     `WERSJE.txt`, `Instrukcja.pdf`,
+   - `Czytnik-odbic-pelny.zip` – bez podfolderu: `CzytnikOdbic.exe`, `CzytnikOdbic.exe.config`,
+     `wersje/X.Y/CzytnikOdbic.Logika.dll`, 3 biblioteki DLL (z poprzedniej pełnej paczki), `WERSJE.txt`,
+     `Instrukcja.pdf`, `JAK-ZAINSTALOWAC.txt` (z `paczki/`). Plik startowy `paczki.sh` bierze bajt w bajt z poprzedniej paczki (zaufanie antywirusów),
+     chyba że świadomie go zmieniamy (`NOWY_START=1`),
+   - nie robić już `Czytnik-odbic-vX.Y.zip` i nie zmieniać `najnowsza.txt` (zostaje `Czytnik-odbic-v2.6.zip`),
+   - `aktualizacja.txt` z nazwą nowej paczki aktualizacji – zmienić **na końcu**, bo ta zmiana wywołuje dymek w placówkach.
+5. Sprawdzić: numer w nazwie paczki = wersja biblioteki, paczki dają się otworzyć, a każde odwołanie w exe i bibliotece
+   istnieje w .NET 4.8 (sprawdzenie Mono.Cecil względem `/tmp/ref48`).
 6. Zapytać właściciela „Wydać wersję X.Y?” i po „tak” wypchnąć na `main` jednym commitem
    `Wydanie X.Y: opis`. Potem sprawdzić, że
-   `https://raw.githubusercontent.com/raczkap-code/czytnik-odbic/main/wydania/najnowsza.txt`
+   `https://raw.githubusercontent.com/raczkap-code/czytnik-odbic/main/wydania/aktualizacja.txt`
    wskazuje nową paczkę. Właściciel informuje placówki e-mailem.
 
 ## Wiedza z wcześniejszych rozmów

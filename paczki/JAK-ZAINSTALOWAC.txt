@@ -1,0 +1,42 @@
+CZYTNIK ODBIĆ - instalacja z paczki ZIP (bez instalatora)
+
+PIERWSZA INSTALACJA
+
+1. Kliknij plik Czytnik-odbic-pelny.zip PRAWYM przyciskiem myszy
+   i wybierz "Właściwości". Jeśli na dole jest pole "Odblokuj",
+   zaznacz je i kliknij "OK".
+2. Kliknij plik jeszcze raz PRAWYM przyciskiem i wybierz
+   "Wyodrębnij wszystkie...".
+3. W polu z folderem wpisz:  C:\Odbicia   i kliknij "Wyodrębnij".
+4. W folderze C:\Odbicia kliknij dwa razy CzytnikOdbic.exe.
+   Jeśli Windows pokaże okno "System Windows ochronił ten komputer",
+   kliknij "Więcej informacji", a potem "Uruchom mimo to".
+5. Wpisz nazwę przedszkola, wybierz folder na pliki, kliknij
+   "Wyszukaj czytniki automatycznie" i "Zapisz".
+6. Przy zegarze pojawi się kolorowa kropka. Program będzie się
+   uruchamiał razem z Windows.
+
+Nie przenoś ani nie usuwaj plików i folderów z C:\Odbicia
+(także folderu "wersje" - jest w nim program).
+
+Jeśli program był już zainstalowany (wersja 2.10 lub starsza):
+najpierw zamknij go (prawy przycisk na kropce przy zegarze -> Zakończ),
+potem rozpakuj paczkę do tego samego folderu i zgódź się na zastąpienie
+plików. Ustawienia, lista czytników i pliki z odbiciami zostaną.
+
+KOLEJNE AKTUALIZACJE (od wersji 2.11)
+
+Program sam niczego nie pobiera. Gdy jest nowa wersja, pokaże dymek
+"Jest nowa wersja programu". Kliknij go:
+1. "Pobierz aktualizację" - przeglądarka pobierze mały plik
+   Czytnik-odbic-aktualizacja-v....zip do folderu Pobrane.
+2. "Zainstaluj z pobranego pliku..." - wskaż ten plik i kliknij "Otwórz".
+3. "OK" - program uruchomi się ponownie w nowej wersji.
+Nie trzeba niczego rozpakowywać. Jeśli nowa wersja się nie uruchomi,
+program sam wróci do poprzedniej.
+
+ANTYWIRUS: program nie ma płatnego podpisu cyfrowego, więc antywirus
+może go zablokować (fałszywy alarm). Nie wyłączaj antywirusa - poproś
+informatyka o dodanie folderu C:\Odbicia do wyjątków.
+
+Pełna instrukcja: Instrukcja.pdf

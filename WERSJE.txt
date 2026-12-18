@@ -1,6 +1,19 @@
 Czytnik odbic - historia wersji
 ================================
 
+2.11 (2026-12-18)
+- Aktualizacja z pobranego pliku bez rozpakowywania i bez zamykania programu. Gdy jest nowa
+  wersja, okno ma dwa przyciski: "Pobierz aktualizacje" (przegladarka pobiera maly plik
+  Czytnik-odbic-aktualizacja-vX.Y.zip do folderu Pobrane) i "Zainstaluj z pobranego pliku...".
+  To samo jest w menu: "Aktualizuj z pobranego pliku...". Program nadal niczego nie pobiera sam.
+- Plik CzytnikOdbic.exe jest odtad staly i aktualizacje go nie zmieniaja. Program jest w folderze
+  wersje\X.Y obok niego. Paczka aktualizacji nie zawiera pliku exe, wiec antywirusy powinny
+  rzadziej ja blokowac.
+- Jesli nowa wersja sie nie uruchomi albo nie sprawdzi czytnikow, program sam wraca do poprzedniej
+  i pokazuje dymek "Nowa wersja ... nie uruchomila sie".
+- Wersje 2.10 i starsze trzeba raz zaktualizowac recznie: zamknac program (Zakoncz) i rozpakowac
+  Czytnik-odbic-pelny.zip do folderu programu. Kolejne aktualizacje instaluje sie juz z pliku.
+
 2.10 (2026-12-18)
 - Program nie aktualizuje sie juz sam. Niektore antywirusy (np. Norton) uznawaly samodzielne
   pobieranie i podmiane pliku programu za zachowanie wirusa i blokowaly program.
