@@ -1,6 +1,5 @@
 // Testy.cs - testy logiki niezaleznej od okien (uruchamiane w Mono, polecenie w CLAUDE.md).
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -32,6 +31,7 @@ namespace CzytnikOdbic.Testy
         {
             if (!Equals(oczekiwane, wynik)) Blad(opis + " - oczekiwano [" + (oczekiwane ?? "null") + "], jest [" + (wynik ?? "null") + "]");
         }
+        static void Prawda(bool warunek, string opis) { if (!warunek) Blad(opis); }
         static string NowyFolder()
         {
             string f = Path.Combine(Path.GetTempPath(), "czytnik_test_" + Guid.NewGuid().ToString("N"));
@@ -40,134 +40,81 @@ namespace CzytnikOdbic.Testy
         }
         static Version V(string s) { return Version.Parse(s); }
 
-        // ---------- Task 1: wybor paczki i blokada wersji ----------
-        static void TestWyborNajwyzszej()
+        // ---------- informacja o nowej wersji (bez pobierania czegokolwiek) ----------
+        static void TestNowszaWersjaWyzsza()
         {
-            var n = new[] { "Czytnik-odbic-v2.8.zip", "Czytnik-odbic-v2.10.zip", "Czytnik-odbic-v2.9.zip" };
-            Rowne("Czytnik-odbic-v2.10.zip", Powrot.WybierzPaczke(n, V("2.8"), null), "najwyzsza wersja");
+            // 2.10 jest nowsza od 2.9 (porownanie liczbowe, nie tekstowe)
+            Rowne(V("2.10"), Aktualizacja.NowszaWersja("Czytnik-odbic-v2.10.zip", V("2.9")), "2.10 > 2.9");
         }
-        static void TestPomijaZablokowana()
+        static void TestNowszaWersjaTaSama()
         {
-            Rowne(null, Powrot.WybierzPaczke(new[] { "Czytnik-odbic-v2.9.zip" }, V("2.8"), V("2.9")), "zablokowana pominieta");
+            Rowne(null, Aktualizacja.NowszaWersja("Czytnik-odbic-v2.9.zip", V("2.9")), "ta sama wersja");
         }
-        static void TestWyzszaOdZablokowanej()
+        static void TestNowszaWersjaStarsza()
         {
-            var n = new[] { "Czytnik-odbic-v2.9.zip", "Czytnik-odbic-v2.10.zip" };
-            Rowne("Czytnik-odbic-v2.10.zip", Powrot.WybierzPaczke(n, V("2.8"), V("2.9")), "wyzsza od zablokowanej");
+            Rowne(null, Aktualizacja.NowszaWersja("Czytnik-odbic-v2.8.zip", V("2.9")), "starsza wersja");
         }
-        static void TestNieStarsza()
+        static void TestNowszaWersjaZeSpacjami()
         {
-            Rowne(null, Powrot.WybierzPaczke(new[] { "Czytnik-odbic-v2.8.zip" }, V("2.8"), null), "ta sama wersja");
+            Rowne(V("2.11"), Aktualizacja.NowszaWersja("  Czytnik-odbic-v2.11.zip\r\n", V("2.10")), "biale znaki z konca pliku");
         }
-        static void TestBlokadaPlik()
+        static void TestNowszaWersjaSmieci()
         {
-            string f = NowyFolder();
-            Rowne(null, Powrot.Zablokowana(f), "brak pliku");
-            Powrot.Zablokuj(f, V("2.9"));
-            Rowne(V("2.9"), Powrot.Zablokowana(f), "po zablokowaniu");
-            Powrot.Odblokuj(f, V("2.10"));
-            Rowne(V("2.9"), Powrot.Zablokowana(f), "odblokowanie innej wersji");
-            Powrot.Odblokuj(f, V("2.9"));
-            Rowne(null, Powrot.Zablokowana(f), "po odblokowaniu");
-        }
-        static void TestBlokadaUszkodzona()
-        {
-            string f = NowyFolder();
-            File.WriteAllText(Path.Combine(f, Powrot.PlikBlokady), "abc");
-            Rowne(null, Powrot.Zablokowana(f), "tresc abc");
-            File.WriteAllText(Path.Combine(f, Powrot.PlikBlokady), "");
-            Rowne(null, Powrot.Zablokowana(f), "pusty plik");
+            Rowne(null, Aktualizacja.NowszaWersja("", V("2.9")), "pusty tekst");
+            Rowne(null, Aktualizacja.NowszaWersja(null, V("2.9")), "null");
+            Rowne(null, Aktualizacja.NowszaWersja("<html>404: Not Found</html>", V("2.9")), "strona bledu zamiast nazwy paczki");
+            Rowne(null, Aktualizacja.NowszaWersja("inny-program-v9.9.zip", V("2.9")), "obca nazwa paczki");
         }
 
-        // ---------- Task 2: kopia i przywracanie plikow ----------
-        static string Czytaj(string f, string n) { return File.ReadAllText(Path.Combine(f, n)); }
-        static void Pisz(string f, string n, string t) { File.WriteAllText(Path.Combine(f, n), t); }
-
-        static void TestKopiaIPowrot()
+        // ---------- przypomnienie raz dziennie ----------
+        static void TestPrzypomnienieRazDziennie()
         {
-            string f = NowyFolder(), exe = Path.Combine(f, "CzytnikOdbic.exe");
-            Pisz(f, "CzytnikOdbic.exe", "A"); Pisz(f, "WERSJE.txt", "wA");
-            Powrot.ZapiszKopie(f, exe);
-            Pisz(f, "CzytnikOdbic.exe", "B"); Pisz(f, "WERSJE.txt", "wB");
-            Rowne(true, Powrot.PrzywrocKopie(f, exe), "wynik przywracania");
-            Rowne("A", Czytaj(f, "CzytnikOdbic.exe"), "exe przywrocony");
-            Rowne("wA", Czytaj(f, "WERSJE.txt"), "WERSJE.txt przywrocony");
-        }
-        static void TestBrakKopii()
-        {
-            string f = NowyFolder(), exe = Path.Combine(f, "CzytnikOdbic.exe");
-            Pisz(f, "CzytnikOdbic.exe", "B");
-            Rowne(false, Powrot.PrzywrocKopie(f, exe), "brak kopii");
-            Rowne("B", Czytaj(f, "CzytnikOdbic.exe"), "exe bez zmian");
-        }
-        static void TestBrakInstrukcji()
-        {
-            string f = NowyFolder(), exe = Path.Combine(f, "CzytnikOdbic.exe");
-            Pisz(f, "CzytnikOdbic.exe", "A");
-            Powrot.ZapiszKopie(f, exe);
-            Pisz(f, "CzytnikOdbic.exe", "B");
-            Rowne(true, Powrot.PrzywrocKopie(f, exe), "bez WERSJE.txt i Instrukcja.pdf");
-            Rowne("A", Czytaj(f, "CzytnikOdbic.exe"), "exe przywrocony");
-            Rowne(false, File.Exists(Path.Combine(f, "Instrukcja.pdf")), "brak instrukcji nie tworzy pliku");
+            var teraz = new DateTime(2026, 12, 18, 14, 0, 0);
+            Rowne(true, Aktualizacja.CzyPrzypomniec(null, teraz), "jeszcze nie przypominano");
+            Rowne(false, Aktualizacja.CzyPrzypomniec(new DateTime(2026, 12, 18, 8, 0, 0), teraz), "juz dzis przypominano");
+            Rowne(true, Aktualizacja.CzyPrzypomniec(new DateTime(2026, 12, 17, 23, 59, 0), teraz), "przypominano wczoraj");
         }
 
-        // ---------- Task 3: straznik ----------
-        static readonly TimeSpan Krok = TimeSpan.FromMilliseconds(100);
-        static System.Diagnostics.Process Spij(string sekundy)
+        // ---------- instrukcja aktualizacji pokazywana w programie ----------
+        static void TestLinkWskazujePelnaPaczke()
         {
-            return System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("sleep", sekundy) { UseShellExecute = false });
+            Prawda(Aktualizacja.LinkPaczki.StartsWith("https://"), "link musi byc https");
+            Prawda(Aktualizacja.LinkPaczki.EndsWith("/Czytnik-odbic-pelny.zip"), "link do pelnej paczki (z bibliotekami), nie do paczki z podfolderem");
+        }
+        static void TestInstrukcjaZawieraWszystkoCoPotrzebne()
+        {
+            string t = Aktualizacja.TrescInstrukcji(V("2.11"), V("2.10"), @"C:\Odbicia");
+            Prawda(t.Contains("2.11") && t.Contains("2.10"), "numer nowej i obecnej wersji");
+            Prawda(t.Contains(@"C:\Odbicia"), "folder, do ktorego rozpakowac");
+            Prawda(t.Contains("Wyodrębnij"), "krok rozpakowania");
+            Prawda(t.Contains("Zakończ"), "krok zamkniecia programu");
+            Prawda(t.Contains("Odblokuj"), "krok odblokowania pobranego pliku");
+            Prawda(t.Contains("Zastąp"), "zgoda na zastapienie plikow");
+        }
+        static void TestInstrukcjaPokazujeRzeczywistyFolder()
+        {
+            // program uruchomiony z innego folderu (np. Pobrane) ma kazac rozpakowac wlasnie tam
+            string t = Aktualizacja.TrescInstrukcji(V("2.11"), V("2.10"), @"D:\Moje\Czytnik");
+            Prawda(t.Contains(@"D:\Moje\Czytnik"), "folder programu");
+            Prawda(!t.Contains(@"C:\Odbicia"), "bez sztywnego C:\\Odbicia, gdy program dziala gdzie indziej");
         }
 
-        static void TestPotwierdzenie()
+        // ---------- zgodnosc z wersja 2.9 (jej straznik czeka na potwierdzenie startu 2.10) ----------
+        static void TestNazwaPlikuPotwierdzeniaBezZmian()
         {
-            string f = NowyFolder();
-            var p = Spij("30");
-            new System.Threading.Thread(() => { System.Threading.Thread.Sleep(300); Pisz(f, Powrot.PlikOk, "2.9"); }).Start();
-            Rowne(Powrot.Wynik.Potwierdzono, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(10), Krok, () => false), "potwierdzono");
-            Rowne(false, File.Exists(Path.Combine(f, Powrot.PlikOk)), "plik potwierdzenia usuniety");
-            Rowne(false, p.HasExited, "nowa wersja dziala dalej");
-            p.Kill();
-        }
-        static void TestInnaWersjaWPliku()
-        {
-            string f = NowyFolder();
-            Pisz(f, Powrot.PlikOk, "2.8");
-            var p = Spij("30");
-            Rowne(Powrot.Wynik.Blad, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(1), Krok, () => false), "inna wersja w pliku");
-            Rowne(true, p.HasExited, "proces zatrzymany");
-        }
-        static void TestProcesSieZakonczyl()
-        {
-            string f = NowyFolder();
-            var p = Spij("0.2");
-            var t = DateTime.Now;
-            Rowne(Powrot.Wynik.Blad, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(5), Krok, () => false), "proces sie zakonczyl");
-            Rowne(true, (DateTime.Now - t).TotalSeconds < 2, "wykryte szybko, bez czekania na limit");
-        }
-        static void TestLimit()
-        {
-            string f = NowyFolder();
-            var p = Spij("30");
-            Rowne(Powrot.Wynik.Blad, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(1), Krok, () => false), "minal limit");
-            Rowne(true, p.HasExited, "zawieszony proces zatrzymany");
+            // wersja 2.9 szuka dokladnie tego pliku po aktualizacji - nie zmieniac nazwy
+            Rowne("uruchomiono_ok.txt", Potwierdzenie.PlikOk, "nazwa pliku potwierdzenia");
         }
         static void TestPotwierdzZapisujeWersje()
         {
             string f = NowyFolder();
-            Powrot.Potwierdz(f);
-            Rowne(Powrot.WersjaProgramu().ToString(), Czytaj(f, Powrot.PlikOk), "wersja z metadanych exe (ta sama, ktora czyta straznik)");
+            Potwierdzenie.Potwierdz(f);
+            Rowne(Potwierdzenie.WersjaProgramu().ToString(), File.ReadAllText(Path.Combine(f, Potwierdzenie.PlikOk)), "wersja z metadanych exe (ta sama, ktora czyta straznik 2.9)");
         }
         static void TestWersjaProgramuZgodnaZWer()
         {
             // przypomina o podniesieniu obu numerow przy wydaniu (AssemblyVersion i Wer.Wersja)
-            Rowne(Wer.Wersja, Powrot.WersjaProgramu().ToString(), "Wer.Wersja = AssemblyVersion (Major.Minor)");
-        }
-        static void TestKoniecSesji()
-        {
-            // wylogowanie/zamykanie Windows przed potwierdzeniem: nie wolno uznac wersji za zla
-            string f = NowyFolder();
-            var p = Spij("0.2");
-            Rowne(Powrot.Wynik.KoniecSesji, Powrot.CzekajNaPotwierdzenie(p, V("2.9"), f, TimeSpan.FromSeconds(5), Krok, () => true), "koniec sesji");
+            Rowne(Wer.Wersja, Potwierdzenie.WersjaProgramu().ToString(), "Wer.Wersja = AssemblyVersion (Major.Minor)");
         }
     }
 }

@@ -1,6 +1,19 @@
 Czytnik odbic - historia wersji
 ================================
 
+2.10 (2026-12-18)
+- Program nie aktualizuje sie juz sam. Niektore antywirusy (np. Norton) uznawaly samodzielne
+  pobieranie i podmiane pliku programu za zachowanie wirusa i blokowaly program.
+- Gdy jest nowa wersja, program pokazuje dymek "Jest nowa wersja programu" (najwyzej raz dziennie).
+  Po kliknieciu dymka albo po wybraniu w menu "Czy jest nowa wersja?" otwiera sie okno z instrukcja:
+  przycisk pobierania paczki, odblokowanie pliku, zamkniecie programu i rozpakowanie do folderu programu.
+  Ustawienia, czytniki i pliki z odbiciami zostaja bez zmian.
+- Usunieto "Aktualizuj z pliku...", automatyczny powrot do poprzedniej wersji oraz pola
+  "Zrodlo aktualizacji" i "Haslo" w ustawieniach.
+- Nie ma juz instalatora. Program instaluje sie z paczki Czytnik-odbic-pelny.zip rozpakowanej
+  do C:\Odbicia (instrukcja w pliku JAK-ZAINSTALOWAC.txt i w Instrukcja.pdf).
+- Wersje 2.9 i starsze zaktualizuja sie do 2.10 jeszcze same. Kolejne wersje trzeba instalowac recznie.
+
 2.9 (2026-12-18)
 - Automatyczny powrot do poprzedniej wersji: po aktualizacji poprzednia wersja czeka 5 minut,
   az nowa uruchomi sie i sprawdzi czytniki. Jesli nowa wersja sie nie uruchomi (zamknie sie,
