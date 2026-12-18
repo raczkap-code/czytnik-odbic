@@ -13,7 +13,7 @@ namespace CzytnikOdbic
     class OknoUstawien : Form
     {
         readonly Ustawienia u;
-        TextBox tLok, tFol, tIp, tAkt, tHas;
+        TextBox tLok, tFol, tIp;
         ListView lv;
 
         public OknoUstawien(Ustawienia ust, string naglowek)
@@ -75,13 +75,6 @@ namespace CzytnikOdbic
             g.Controls.Add(new Label { Text = "Czytniki można dodać ręcznie (adres + Sprawdź) albo wyszukać automatycznie. Program i tak co godzinę szuka nowych czytników w sieci.", Location = new Point(12, 260), Size = new Size(566, 36), ForeColor = Color.DimGray });
             y += 312;
 
-            Controls.Add(new Label { Text = "Źródło aktualizacji (adres https://, link Nextcloud albo folder; 'brak' = wyłączone):", Location = new Point(16, y), AutoSize = true });
-            tAkt = new TextBox { Location = new Point(16, y + 22), Width = 590, Text = u.ZrodloAktualizacji };
-            Controls.Add(tAkt);
-            Controls.Add(new Label { Text = "Hasło (jeśli potrzebne):", Location = new Point(16, y + 56), AutoSize = true });
-            tHas = new TextBox { Location = new Point(140, y + 53), Width = 240, UseSystemPasswordChar = true, Text = u.HasloAktualizacji };
-            Controls.Add(tHas);
-            y += 92;
 
             var bOk = new Button { Text = "Zapisz", Location = new Point(330, y), Size = new Size(130, 36) };
             bOk.Click += (s, e) => Zapisz();
@@ -150,13 +143,10 @@ namespace CzytnikOdbic
             try { Directory.CreateDirectory(tFol.Text.Trim()); }
             catch (Exception ex) { MessageBox.Show(this, "Nie mogę utworzyć folderu:\n" + ex.Message, "Ustawienia", MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
 
-            string zr = tAkt.Text.Trim(), has = tHas.Text;
             Ustawienia.ZapiszKlucze(new Dictionary<string, string>
             {
                 { "Lokalizacja", tLok.Text.Trim() },
                 { "FolderPlikow", tFol.Text.Trim() },
-                { "ZrodloAktualizacji", zr == Ustawienia.DomyslneZrodlo ? "" : zr },     // puste = zrodlo domyslne
-                { "HasloAktualizacji", has == Ustawienia.DomyslneHaslo ? "" : has },
             });
             var nowa = new List<Czytnik>();
             foreach (ListViewItem it in lv.Items)
@@ -228,6 +218,39 @@ namespace CzytnikOdbic
         {
             t.AppendText(linia + Environment.NewLine);
             Application.DoEvents();
+        }
+    }
+
+    // ---------------- Informacja o nowej wersji i instrukcja recznej aktualizacji ----------------
+    class OknoAktualizacji : Form
+    {
+        public OknoAktualizacji(Version nowa, Version biezaca)
+        {
+            Text = "Nowa wersja programu - Czytnik odbić";
+            StartPosition = FormStartPosition.CenterScreen;
+            ClientSize = new Size(680, 470);
+            Font = new Font("Segoe UI", 10);
+            var t = new TextBox
+            {
+                Multiline = true, ReadOnly = true, WordWrap = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill,
+                BackColor = Color.White, TabStop = false,
+                Text = Aktualizacja.TrescInstrukcji(nowa, biezaca, Wer.Folder).Replace("\r\n", "\n").Replace("\n", Environment.NewLine)
+            };
+            var panel = new Panel { Dock = DockStyle.Bottom, Height = 52 };
+            var bPobierz = new Button { Text = "Pobierz nową wersję", Location = new Point(8, 9), Size = new Size(190, 34) };
+            bPobierz.Click += (s, e) => Otworz(Aktualizacja.LinkPaczki);
+            var bFolder = new Button { Text = "Otwórz folder programu", Location = new Point(206, 9), Size = new Size(210, 34) };
+            bFolder.Click += (s, e) => Otworz(Wer.Folder);
+            var bZam = new Button { Text = "Zamknij", Location = new Point(424, 9), Size = new Size(110, 34), DialogResult = DialogResult.OK };
+            panel.Controls.Add(bPobierz); panel.Controls.Add(bFolder); panel.Controls.Add(bZam);
+            Controls.Add(t); Controls.Add(panel);
+            CancelButton = bZam;
+        }
+
+        void Otworz(string cel)
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(cel) { UseShellExecute = true }); }
+            catch (Exception e) { MessageBox.Show(this, "Nie mogę otworzyć:\n" + cel + "\n\n" + e.Message, "Czytnik odbić", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }
     }
 }

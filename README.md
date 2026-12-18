@@ -5,36 +5,41 @@ w pliku CSV w formacie eksportu BioStara, który wczytuje program obecności. Za
 
 ## Instalacja w placówce
 
-Pobierz i uruchom instalator (zawsze najnowsza wersja):
+Pobierz paczkę (zawsze najnowsza wersja):
 
-**https://github.com/raczkap-code/czytnik-odbic/raw/main/wydania/CzytnikOdbic-Instalator.exe**
+**https://github.com/raczkap-code/czytnik-odbic/raw/main/wydania/Czytnik-odbic-pelny.zip**
 
-Instalacja bez pytań: `CzytnikOdbic-Instalator.exe /S`
+Rozpakuj ją do folderu `C:\Odbicia` (nie do Pobranych) i uruchom `CzytnikOdbic.exe`. Przy pierwszym
+uruchomieniu program prosi o nazwę przedszkola, wyszukuje czytniki i dodaje się do autostartu.
+Szczegóły są w pliku `JAK-ZAINSTALOWAC.txt` w paczce. Instrukcja obsługi: [Instrukcja.pdf](Instrukcja.pdf).
+Historia zmian: [WERSJE.txt](WERSJE.txt).
 
-Instrukcja obsługi: [Instrukcja.pdf](Instrukcja.pdf). Historia zmian: [WERSJE.txt](WERSJE.txt).
+Jeśli antywirus blokuje program, informatyk powinien dodać folder `C:\Odbicia` do wyjątków.
 
 ## Aktualizacje
 
-Zainstalowany program co 12 godzin sprawdza folder [`wydania`](wydania) w tym repozytorium
-(`https://raw.githubusercontent.com/raczkap-code/czytnik-odbic/main/wydania/najnowsza.txt`) i sam się aktualizuje.
+Od wersji 2.10 program nie aktualizuje się sam. Co 12 godzin czyta tylko plik
+`https://raw.githubusercontent.com/raczkap-code/czytnik-odbic/main/wydania/najnowsza.txt`
+i gdy jest nowsza wersja, pokazuje dymek oraz okno z instrukcją: pobierz tę samą paczkę
+`Czytnik-odbic-pelny.zip` i rozpakuj ją do folderu programu (z zastąpieniem plików).
+Placówki są dodatkowo informowane e-mailem.
 
-Nowa wersja X.Y = trzy zmiany w folderze `wydania`:
+Nowa wersja X.Y = zmiany w folderze `wydania`:
 
-- dodać `Czytnik-odbic-vX.Y.zip` – paczka aktualizacji (CzytnikOdbic.exe, WERSJE.txt, Instrukcja.pdf),
-- zmienić `najnowsza.txt` – jedna linia z nazwą paczki, np. `Czytnik-odbic-v2.2.zip`,
-- podmienić `CzytnikOdbic-Instalator.exe` – instalator do pierwszej instalacji (stały link).
+- dodać `Czytnik-odbic-vX.Y.zip` (jej nazwa wskazuje wersję; starsze programy 2.9 i niższe aktualizują się z niej same),
+- podmienić `Czytnik-odbic-pelny.zip` – pełna paczka do instalacji i ręcznej aktualizacji,
+- zmienić `najnowsza.txt` – jedna linia z nazwą paczki, np. `Czytnik-odbic-v2.10.zip`.
 
 ## Budowa
 
 Program: C# dla .NET Framework 4.x (wbudowany w Windows 10/11), 32-bit (wymaga tego `BS_SDK.dll`).
 
 ```
-C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe /target:winexe /platform:x86 /optimize+ /out:CzytnikOdbic.exe /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll src\Rdzen.cs src\Okna.cs src\Program.cs src\Raporty.cs src\Zegar.cs src\Siec.cs src\Powrot.cs
+C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe /target:winexe /platform:x86 /optimize+ /out:CzytnikOdbic.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll src\Rdzen.cs src\Okna.cs src\Program.cs src\Raporty.cs src\Zegar.cs src\Siec.cs src\Aktualizacja.cs src\Potwierdzenie.cs
 ```
 
-Instalator: NSIS (`makensis -DWERSJA=X.Y instalator\Instalator.nsi`). W folderze `instalator\pliki` muszą być:
-`CzytnikOdbic.exe`, `BS_SDK.dll`, `libeay32.dll`, `ssleay32.dll` (OpenSSL 1.0.2u, 32-bit), `WERSJE.txt`, `Instrukcja.pdf`.
-Biblioteki DLL nie są przechowywane w repozytorium.
+Paczka `Czytnik-odbic-pelny.zip` zawiera `CzytnikOdbic.exe`, `BS_SDK.dll`, `libeay32.dll`, `ssleay32.dll`
+(OpenSSL 1.0.2u, 32-bit), `WERSJE.txt`, `Instrukcja.pdf` i `JAK-ZAINSTALOWAC.txt`.
 
 ## Monitoring placówek
 

@@ -13,14 +13,14 @@ using System.Text;
 [assembly: AssemblyCompany("CUW Bytom")]
 [assembly: AssemblyCopyright("CUW Bytom 2026")]
 [assembly: AssemblyDescription("Odczyt odbic kart z czytnikow Suprema (BioStar 1) bez programu BioStar")]
-[assembly: AssemblyVersion("2.9.0.0")]
-[assembly: AssemblyFileVersion("2.9.0.0")]
+[assembly: AssemblyVersion("2.10.0.0")]
+[assembly: AssemblyFileVersion("2.10.0.0")]
 
 namespace CzytnikOdbic
 {
     static class Wer
     {
-        public const string Wersja = "2.9";
+        public const string Wersja = "2.10";
         public const string Data = "2026-12-18";
         public static readonly string Folder = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
     }
@@ -53,7 +53,6 @@ namespace CzytnikOdbic
     class Ustawienia
     {
         public const string DomyslneZrodlo = "https://raw.githubusercontent.com/raczkap-code/czytnik-odbic/main/wydania";
-        public const string DomyslneHaslo = "";
         public const string DomyslneRaporty = "https://script.google.com/macros/s/AKfycbxK-b_on86iiIVOvACWoJTUbCKRnfJTKNZPThMsk8EhV_g4xy-FUFxXmBDJFaHaJ3w/exec";
         public const string KluczRaportu = "CzytnikOdbic-raport-2026";   // musi byc taki sam jak KLUCZ w skrypcie monitoringu
         public static readonly string Plik = Path.Combine(Wer.Folder, "ustawienia.ini");
@@ -68,7 +67,6 @@ namespace CzytnikOdbic
         public int SzukajMin = 60;
         public double CzekajGodz = 2;
         public string ZrodloAktualizacji = DomyslneZrodlo;
-        public string HasloAktualizacji = DomyslneHaslo;
         public string AdresRaportow = DomyslneRaporty;
         public bool PrzywracajAdresy = true;          // czytnik znaleziony pod adresem fabrycznym dostaje z powrotem swoj adres
         public string AdresFabryczny = "192.168.0.1";
@@ -115,7 +113,6 @@ namespace CzytnikOdbic
             if (o.TryGetValue("WyszukiwanieCoMin", out w) && int.TryParse(w, out n) && n > 0) u.SzukajMin = n;
             if (o.TryGetValue("CzekajNaCzytnikGodz", out w) && double.TryParse(w.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out d)) u.CzekajGodz = d;
             if (o.TryGetValue("ZrodloAktualizacji", out w) && w.Length > 0) u.ZrodloAktualizacji = w;
-            if (o.TryGetValue("HasloAktualizacji", out w) && w.Length > 0) u.HasloAktualizacji = w;
             if (o.TryGetValue("AdresRaportow", out w) && w.Length > 0) u.AdresRaportow = w;
             if (o.TryGetValue("PrzywracajAdresy", out w) && w.Length > 0) u.PrzywracajAdresy = w != "0" && !w.Equals("nie", StringComparison.OrdinalIgnoreCase);
             if (o.TryGetValue("AdresFabryczny", out w) && w.Length > 0) u.AdresFabryczny = w;

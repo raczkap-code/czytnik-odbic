@@ -1,8 +1,6 @@
 # biblioteki DLL (BS_SDK.dll - wlasnosc Suprema) i pliki robocze nie trafiaja do repozytorium;
-# wyjatek: folder wydania (instalator i paczki aktualizacji pobierane przez program)
+# wyjatek: folder wydania (paczki programu)
 *.dll
 *.exe
 *.zip
-!wydania/*.exe
 !wydania/*.zip
-instalator/pliki/

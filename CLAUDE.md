@@ -7,32 +7,42 @@ Suprema (BioStar 1, przez `BS_SDK.dll`). Codziennie zapisuje odbicia do pliku CS
 eksportu BioStara (np. `9grudzien2026.csv`), który wczytuje program obecności. Zastępuje BioStar.
 Program jest zainstalowany w wielu placówkach, a obsługują go osoby nietechniczne.
 
-## Najważniejsze: każde wydanie trafia od razu do wszystkich placówek
+## Najważniejsze: każde wydanie dociera do wszystkich placówek
 
-Zainstalowane programy co 12 godzin (i 2 minuty po starcie) czytają
-`wydania/najnowsza.txt` z gałęzi `main` na GitHubie i same się aktualizują (`src/Program.cs`,
-klasa `Aktualizacja`). Dlatego:
+Od wersji 2.10 program **nie aktualizuje się sam** (antywirusy, np. Norton, uznawały samodzielne
+pobieranie i podmianę pliku za zachowanie wirusa). Co 12 godzin (i 2 minuty po starcie) czyta tylko
+`wydania/najnowsza.txt` z gałęzi `main` na GitHubie (`src/Aktualizacja.cs`). Gdy wersja z nazwy paczki jest
+wyższa od działającej, pokazuje dymek (najwyżej raz dziennie) i okno z instrukcją ręcznej aktualizacji
+(link do `Czytnik-odbic-pelny.zip`, odblokowanie pliku, zamknięcie programu, rozpakowanie do folderu programu).
+Właściciel dodatkowo informuje placówki e-mailem. Dlatego:
 
 - **Przed każdym wydaniem zapytaj właściciela: „Wydać wersję X.Y?”**, podając krótko, co się zmienia.
   Dopiero po wyraźnym „tak” w tej samej rozmowie wypchnij wydanie **prosto na `main`** (bez pull
   requestu). Zgoda dotyczy tylko jednego, konkretnego wydania, a nie kolejnych.
   Do tego czasu pracuj na gałęzi roboczej i nie zmieniaj `wydania/` na `main`.
-- Paczki nie są podpisane.
-- **Automatyczny powrót do poprzedniej wersji** (`src/Powrot.cs`, od wersji 2.9): po aktualizacji stara
-  wersja zostaje jako strażnik i czeka 5 minut, aż nowa zapisze `uruchomiono_ok.txt` (po pierwszym
-  sprawdzeniu czytników). Bez potwierdzenia przywraca pliki z `poprzednia_wersja\`, blokuje złą wersję
-  (`zablokowana_wersja.txt`) i uruchamia się ponownie. Chroni tylko przed wersją, która nie startuje;
-  błąd ujawniający się później nadal trafi do wszystkich placówek. Chroni aktualizacje wykonywane
-  przez wersję, która ma ten mechanizm (czyli dopiero przejście z 2.9 na wyższą). Zamknięcie Windows
-  lub wylogowanie przed potwierdzeniem nie powoduje powrotu. Luka: jeśli komputer zostanie wtedy
-  uruchomiony ponownie, a nowa wersja nie startuje, autostart uruchamia ją bez strażnika. Potwierdzenie
-  zawiera wersję z `AssemblyVersion`, więc numery w `Rdzen.cs` muszą się zgadzać (pilnuje tego test
-  `TestWersjaProgramuZgodnaZWer`). Nie zmieniaj nazw
-  tych plików ani znaczenia potwierdzenia bez zachowania zgodności ze starszymi strażnikami.
-- Aktualizacja podmienia tylko `CzytnikOdbic.exe`, `WERSJE.txt` i `Instrukcja.pdf`.
-  Zmiana bibliotek DLL wymaga ponownej instalacji w placówkach.
-- Nowa wersja musi się uruchamiać na danych starych wersji (`ustawienia.ini`, `czytniki.txt`,
-  `stan.txt` itd.). Nowe ustawienia muszą mieć bezpieczną wartość domyślną.
+- Zmiana `najnowsza.txt` wywołuje dymek we wszystkich placówkach, a w programach 2.9 i starszych
+  **automatyczną aktualizację** do wskazanej paczki. Dlatego `najnowsza.txt` zmieniaj na końcu.
+- **Stan z wydania 2.10:** `najnowsza.txt` jest celowo „zamrożony” na `Czytnik-odbic-v2.6.zip`, czyli najniższej
+  wersji w terenie. Programy 2.6–2.9 aktualizują się tylko do wersji wyższej od własnej, więc nic nie pobierają sami
+  (antywirusy uznawały to za zachowanie wirusa). Wersja 2.9 prawdopodobnie nigdzie nie działa (arkusz z 18.12: tylko 2.6 i 2.8).
+  Placówki instalują 2.10 ręcznie z `Czytnik-odbic-pelny.zip` po e-mailu właściciela. Nie ustawiaj `najnowsza.txt` na
+  nowszą paczkę bez zgody właściciela: wywoła to samoaktualizację starych programów.
+  Dymek „Jest nowa wersja” zadziała dopiero w programach 2.10+, gdy `najnowsza.txt` wskaże wersję wyższą od 2.10.
+- Nie da się już naprawić błędnej wersji zdalnie: placówki muszą ją zainstalować ręcznie. Przed wydaniem
+  dokładnie testuj i proponuj właścicielowi test na Windows.
+- Paczki i program nie są podpisane cyfrowo (certyfikat jest płatny). Antywirusy mogą go blokować;
+  dokument „Czytnik odbić – wyjątki w antywirusie (dla informatyka)” w Claude Docs opisuje, co dodać do wyjątków.
+- **Zgodność z wersją 2.9:** program 2.9 aktualizuje się jeszcze sam do 2.10 i pilnuje tego 5 minut.
+  Po aktualizacji nowa wersja musi zapisać `uruchomiono_ok.txt` z numerem swojej wersji z `AssemblyVersion`
+  (`src/Potwierdzenie.cs`, wywołanie w `Zasobnik.Tik` po pierwszym sprawdzeniu czytników, gdy program
+  uruchomiono z parametrem `/poaktualizacji`). Bez tego 2.9 cofa aktualizację i blokuje wersję. Nie zmieniaj
+  nazwy pliku, formatu ani warunku zapisu, dopóki w placówkach mogą być programy 2.9. Numery w `Rdzen.cs`
+  muszą się zgadzać (pilnuje tego test `TestWersjaProgramuZgodnaZWer`). Program sprząta też pliki
+  `*.old.exe` po dawnych aktualizacjach i pokazuje dymek, gdy jest `zaktualizowano.txt` (zapisuje go 2.9).
+- Aktualizacja ręczna to rozpakowanie pełnej paczki nad folderem programu. Nadpisuje `CzytnikOdbic.exe`,
+  biblioteki DLL, `WERSJE.txt` i `Instrukcja.pdf`, a ustawienia (`ustawienia.ini`, `czytniki.txt`, `stan.txt`)
+  zostają. Nowa wersja musi więc uruchamiać się na danych starych wersji, a nowe ustawienia mają mieć
+  bezpieczną wartość domyślną.
 
 ## Technologia i ograniczenia
 
@@ -50,21 +60,18 @@ klasa `Aktualizacja`). Dlatego:
 
 ## Budowa w Claude Code (Linux)
 
-Środowisko „czytnik-odbic” instaluje `mono-mcs`, `mono-devel` i `nsis`. Gdyby ich brakowało:
-`apt-get install -y mono-mcs mono-devel nsis`. Pliki pośrednie buduj poza repozytorium.
+Środowisko „czytnik-odbic” instaluje `mono-mcs` i `mono-devel` (i `nsis`, który nie jest już potrzebny).
+Gdyby ich brakowało: `apt-get install -y mono-mcs mono-devel`. Pliki pośrednie buduj poza repozytorium.
 
 ```bash
 # program (to samo co csc.exe z README; wynik zgodny z dotychczasowymi wydaniami)
 mcs -target:winexe -platform:x86 -optimize+ -out:CzytnikOdbic.exe \
-  -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll \
   -r:System.Windows.Forms.dll -r:System.Drawing.dll \
-  src/Rdzen.cs src/Okna.cs src/Program.cs src/Raporty.cs src/Zegar.cs src/Siec.cs src/Powrot.cs
-
-# instalator: do instalator/pliki/ (folder w .gitignore) trafiaja CzytnikOdbic.exe, WERSJE.txt,
-# Instrukcja.pdf oraz BS_SDK.dll, libeay32.dll, ssleay32.dll wypakowane z poprzedniego
-# wydania/Czytnik-odbic-pelny.zip; potem w folderze instalator/:
-makensis -DWERSJA=X.Y Instalator.nsi     # wynik: instalator/CzytnikOdbic-Instalator.exe
+  src/Rdzen.cs src/Okna.cs src/Program.cs src/Raporty.cs src/Zegar.cs src/Siec.cs src/Aktualizacja.cs src/Potwierdzenie.cs
 ```
+
+Nie ma już instalatora. Biblioteki `BS_SDK.dll`, `libeay32.dll`, `ssleay32.dll` do paczki wypakuj
+z poprzedniego `wydania/Czytnik-odbic-pelny.zip`.
 
 Kompilacja bez błędów i ostrzeżeń jest warunkiem wydania.
 
@@ -77,15 +84,15 @@ i kod wyjścia 0 są warunkiem wydania. Nowe pliki w `src/` dopisuj do obu polec
 | Plik | Zawartość |
 |---|---|
 | `src/Rdzen.cs` | wersja (`Wer`), dziennik, ustawienia (`ustawienia.ini`), rejestr czytników (`czytniki.txt`), wywołania SDK Suprema, odczyt zdarzeń, format CSV |
-| `src/Program.cs` | start, instalacja/odinstalowanie, aktualizacje, diagnostyka, ikona w zasobniku (`Zasobnik`), harmonogram pobierania |
-| `src/Okna.cs` | okna: ustawienia, zakres dni, okno tekstowe, zmiana adresu IP |
+| `src/Program.cs` | start, autostart/odinstalowanie, diagnostyka, ikona w zasobniku (`Zasobnik`), harmonogram pobierania, dymek o nowej wersji |
+| `src/Okna.cs` | okna: ustawienia, zakres dni, okno tekstowe, zmiana adresu IP, instrukcja aktualizacji (`OknoAktualizacji`) |
 | `src/Siec.cs` | odczyt i zmiana adresu IP czytnika (UDP po ID albo TCP) |
 | `src/Zegar.cs` | ochrona przed cofniętą datą komputera (czas z internetu, `najpozniejszy_czas.txt`) |
-| `src/Powrot.cs` | powrót do poprzedniej wersji: blokada złej wersji, kopia plików, strażnik |
+| `src/Aktualizacja.cs` | sprawdzenie nowej wersji (`najnowsza.txt`), tekst instrukcji ręcznej aktualizacji, link do paczki |
+| `src/Potwierdzenie.cs` | potwierdzenie startu dla strażnika wersji 2.9 (`uruchomiono_ok.txt`) |
 | `tests/` | testy logiki bez okien (`tests/uruchom.sh`) |
 | `src/Raporty.cs` | raporty stanu do arkusza monitoringu Google (bez odbić i numerów kart) |
 | `monitoring/Monitoring-Kod.gs` | Google Apps Script arkusza monitoringu |
-| `instalator/Instalator.nsi` | instalator NSIS |
 | `WERSJE.txt` | historia zmian, którą widzą użytkownicy |
 | `Instrukcja.pdf` | instrukcja obsługi dla placówek |
 
@@ -103,24 +110,21 @@ i kod wyjścia 0 są warunkiem wydania. Nowe pliki w `src/` dopisuj do obu polec
 
 ## Lista kontrolna wydania X.Y
 
-1. Numer wersji zmienić we wszystkich miejscach:
-   `src/Rdzen.cs` (`AssemblyVersion`, `AssemblyFileVersion`, `Wer.Wersja`, `Wer.Data`)
-   oraz domyślny `WERSJA` w `instalator/Instalator.nsi`.
+1. Numer wersji zmienić we wszystkich miejscach: `src/Rdzen.cs` (`AssemblyVersion`, `AssemblyFileVersion`,
+   `Wer.Wersja`, `Wer.Data`). Test `TestWersjaProgramuZgodnaZWer` pilnuje zgodności.
 2. Dopisać wpis na górze `WERSJE.txt`. W razie potrzeby zaktualizować `Instrukcja.pdf`.
-3. Zbudować program i instalator (sekcja „Budowa w Claude Code”).
+3. Zbudować program (sekcja „Budowa w Claude Code”), uruchomić `tests/uruchom.sh`.
 4. Przygotować pliki w folderze `wydania/`:
    - `Czytnik-odbic-vX.Y.zip` – pliki w podfolderze `Odbicia/`: `CzytnikOdbic.exe`, `WERSJE.txt`,
-     `Instrukcja.pdf` (jak w poprzednich paczkach),
+     `Instrukcja.pdf` (nazwa wskazuje wersję dla `najnowsza.txt`; z tej paczki aktualizują się jeszcze programy 2.9 i starsze),
    - `Czytnik-odbic-pelny.zip` – bez podfolderu: `CzytnikOdbic.exe`, 3 biblioteki DLL, `WERSJE.txt`,
-     `Instrukcja.pdf`, `JAK-ZAINSTALOWAC.txt` (przenieść z poprzedniej pełnej paczki),
-   - nowy `CzytnikOdbic-Instalator.exe`,
-   - `najnowsza.txt` z nazwą nowej paczki – zmienić **na końcu**, bo ta zmiana uruchamia aktualizacje.
-5. Sprawdzić: numer w nazwie paczki = wersja w pliku exe (inaczej aktualizacja się nie wykona),
-   a paczka da się otworzyć i zawiera `CzytnikOdbic.exe`.
+     `Instrukcja.pdf`, `JAK-ZAINSTALOWAC.txt` (przenieść z poprzedniej pełnej paczki i poprawić, jeśli trzeba),
+   - `najnowsza.txt` z nazwą nowej paczki – zmienić **na końcu**, bo ta zmiana wywołuje dymek w placówkach.
+5. Sprawdzić: numer w nazwie paczki = wersja w pliku exe, a paczki dają się otworzyć i zawierają `CzytnikOdbic.exe`.
 6. Zapytać właściciela „Wydać wersję X.Y?” i po „tak” wypchnąć na `main` jednym commitem
    `Wydanie X.Y: opis`. Potem sprawdzić, że
    `https://raw.githubusercontent.com/raczkap-code/czytnik-odbic/main/wydania/najnowsza.txt`
-   wskazuje nową paczkę.
+   wskazuje nową paczkę. Właściciel informuje placówki e-mailem.
 
 ## Wiedza z wcześniejszych rozmów
 
@@ -134,8 +138,9 @@ Rozmów z czatu Claude nie da się odczytać: to, czego tu brakuje, dopisuje wł
   (Claude Docs, 2026-12-09). Czytnik odbić zastępuje BioStar od wersji 1.0 (2026-12-11).
 - Wersje 1.x były w PowerShellu. Od 2.0 jest jeden plik `CzytnikOdbic.exe` w C#. Od 2.5 nie ma żadnych
   wywołań PowerShella, bo Windows Defender na Windows 11 uznawał instalator za podejrzany.
-- Instalator i exe nie są podpisane cyfrowo. Przy instalacji pojawia się okno SmartScreen
-  („Więcej informacji” → „Uruchom mimo to”), co opisuje instrukcja.
+- Exe nie jest podpisany cyfrowo. Przy pierwszym uruchomieniu pojawia się okno SmartScreen
+  („Więcej informacji” → „Uruchom mimo to”), co opisuje instrukcja. Od 2.10 nie ma instalatora NSIS (też
+  bywał blokowany); instalacja to rozpakowanie `Czytnik-odbic-pelny.zip` do `C:\Odbicia`.
 
 ### Czytniki Suprema
 
@@ -163,13 +168,13 @@ Rozmów z czatu Claude nie da się odczytać: to, czego tu brakuje, dopisuje wł
   złego dnia. Czytnika z dobrą datą nie cofa o więcej niż 15 minut (poza zmianą czasu).
 - Brak pliku za weekend lub święto jest normalny (nikt nie odbijał karty). Po przerwie program nadrabia
   zaległe dni, każdy do osobnego pliku. Folder z plikami to zwykle `Odbicia` na pulpicie.
-- Instalacja bez instalatora: `Czytnik-odbic-pelny.zip` rozpakowany do `C:\Odbicia` (od 2.6).
+- Instalacja: `Czytnik-odbic-pelny.zip` rozpakowany do `C:\Odbicia` (od 2.6 równolegle z instalatorem, od 2.10 jedyna droga).
 
 ### Aktualizacje i monitoring
 
-- Do 2.1 aktualizacje szły z folderu Nextcloud UM Bytom z hasłem. Od 2.2 źródłem jest GitHub bez hasła,
-  a hasło usunięto z programu. Obsługa Nextclouda i folderu zostaje w kodzie (ustawienie
-  `ZrodloAktualizacji`).
+- Do 2.1 aktualizacje szły z folderu Nextcloud UM Bytom z hasłem. Od 2.2 źródłem jest GitHub bez hasła.
+  Od 2.10 nie ma samoaktualizacji ani obsługi Nextclouda i folderów; zostaje tylko odczyt `najnowsza.txt`
+  (ustawienie `ZrodloAktualizacji` = adres https lub `brak`, bez zmiany w oknie ustawień).
 - Monitoring: arkusz Google ze skryptem `monitoring/Monitoring-Kod.gs` (zakładki „Stan placówek”
   i „Raporty”, e-mail z problemami o 7:00). Klucz `KLUCZ` musi być taki sam w skrypcie i w programie.
   Raport nie może zawierać odbić ani numerów kart.
@@ -180,17 +185,29 @@ Rozmów z czatu Claude nie da się odczytać: to, czego tu brakuje, dopisuje wł
   się tam, a potem eksportuje PDF (A4) do `Instrukcja.pdf`. Nie edytuj samego PDF.
 - `Instrukcja.pdf` trafia do placówek tylko w paczce wydania.
 
+### Antywirusy (grudzień 2026)
+
+- Antywirusy blokują program: w dashboardzie są notatki o nr 15 (Norton, ma przyjechać informatyk) i nr 52
+  („antywirus blokuje program”). Główna przyczyna to niepodpisany, nieznany plik z zachowaniem „pobierz
+  i podmień się sam”. Podpisanie certyfikatem odrzucono, bo jest płatne.
+- Rozważone i odrzucone: **Zero Install** (to też automatyczne aktualizacje, wymaga instalacji klienta na każdym
+  komputerze i przeniesienia danych programu z folderu obok `.exe`), **SignPath Foundation** (darmowy podpis dla
+  projektów open source; blokują: brak licencji OSI w repozytorium, własnościowy `BS_SDK.dll`, wymóg budowania
+  w zewnętrznym CI z ręcznym zatwierdzaniem, wymóg polityki prywatności i opcji wyłączenia raportów).
+- Zrobione w 2.10: brak samoaktualizacji i brak instalatora NSIS. Dokument dla informatyka z wyjątkami
+  jest w Claude Docs („Czytnik odbić – wyjątki w antywirusie (dla informatyka)”).
+- Pomysły niezrealizowane: ikona i manifest aplikacji w pliku exe, budowa kompilatorem Microsoft `csc.exe`
+  zamiast Mono (porównać wyniki na virustotal.com), zgłaszanie fałszywych alarmów producentom, pytanie
+  do SignPath (support@signpath.io), czy projekt zależny od własnościowego SDK się kwalifikuje.
+- Placówka nr 33 (instalacja 17.12): program znajduje czytnik 544652177 pod 192.168.1.113, ale nie łączy się
+  (TCP 1471; przypuszczalnie inna sieć lub zapora). Uruchamia program z folderu Pobrane. Sprawdzić przez szybką pomoc.
+
 ### Ustalenia z Claude Code (grudzień 2026)
 
 - Wydania: Claude przygotowuje całość, pyta „Wydać wersję X.Y?” i po „tak” wysyła prosto na `main`.
-- Powrót do poprzedniej wersji: wybrano wariant 1 (awaria w pierwszych 5 minutach). Odłożone:
-  wariant 2 (awarie w pierwszej dobie), podpisywanie paczek, globalna obsługa nieoczekiwanych błędów.
-- Odłożone drobne uwagi z recenzji 2.9 (`src/Powrot.cs`):
-  - dziennik pisze „brak kopii” także wtedy, gdy kopia nie dała się skopiować,
-  - błąd kopii `WERSJE.txt` lub `Instrukcja.pdf` przerywa aktualizację,
-  - nieudany powrót nie daje dymka ani wpisu w raporcie,
-  - brak w dzienniku czasu do potwierdzenia startu,
-  - przywrócona wersja zostawia nieużywany `uruchomiono_ok.txt`.
+- Wersja 2.9 miała automatyczny powrót do poprzedniej wersji po nieudanej aktualizacji. W 2.10 usunięto go razem
+  z samoaktualizacją (zostało tylko potwierdzenie startu dla strażnika 2.9, `src/Potwierdzenie.cs`).
+- Odłożone: podpisywanie paczek, globalna obsługa nieoczekiwanych błędów.
 
 ### Do uzupełnienia przez właściciela
 
