@@ -12,7 +12,8 @@ Czytnik odbic - historia wersji
   "Zrodlo aktualizacji" i "Haslo" w ustawieniach.
 - Nie ma juz instalatora. Program instaluje sie z paczki Czytnik-odbic-pelny.zip rozpakowanej
   do C:\Odbicia (instrukcja w pliku JAK-ZAINSTALOWAC.txt i w Instrukcja.pdf).
-- Wersje 2.9 i starsze zaktualizuja sie do 2.10 jeszcze same. Kolejne wersje trzeba instalowac recznie.
+- Wersje 2.8 i starsze nie zaktualizuja sie do 2.10 same. Wersje 2.10 i kolejne instaluje sie recznie
+  z paczki Czytnik-odbic-pelny.zip (rozpakowanie nad folderem programu po zamknieciu programu).
 
 2.9 (2026-12-18)
 - Automatyczny powrot do poprzedniej wersji: po aktualizacji poprzednia wersja czeka 5 minut,
