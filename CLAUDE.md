@@ -22,6 +22,12 @@ Właściciel dodatkowo informuje placówki e-mailem. Dlatego:
   Do tego czasu pracuj na gałęzi roboczej i nie zmieniaj `wydania/` na `main`.
 - Zmiana `najnowsza.txt` wywołuje dymek we wszystkich placówkach, a w programach 2.9 i starszych
   **automatyczną aktualizację** do wskazanej paczki. Dlatego `najnowsza.txt` zmieniaj na końcu.
+- **Stan z wydania 2.10:** `najnowsza.txt` jest celowo „zamrożony” na `Czytnik-odbic-v2.6.zip`, czyli najniższej
+  wersji w terenie. Programy 2.6–2.9 aktualizują się tylko do wersji wyższej od własnej, więc nic nie pobierają sami
+  (antywirusy uznawały to za zachowanie wirusa). Wersja 2.9 prawdopodobnie nigdzie nie działa (arkusz z 18.12: tylko 2.6 i 2.8).
+  Placówki instalują 2.10 ręcznie z `Czytnik-odbic-pelny.zip` po e-mailu właściciela. Nie ustawiaj `najnowsza.txt` na
+  nowszą paczkę bez zgody właściciela: wywoła to samoaktualizację starych programów.
+  Dymek „Jest nowa wersja” zadziała dopiero w programach 2.10+, gdy `najnowsza.txt` wskaże wersję wyższą od 2.10.
 - Nie da się już naprawić błędnej wersji zdalnie: placówki muszą ją zainstalować ręcznie. Przed wydaniem
   dokładnie testuj i proponuj właścicielowi test na Windows.
 - Paczki i program nie są podpisane cyfrowo (certyfikat jest płatny). Antywirusy mogą go blokować;
@@ -67,6 +73,11 @@ mcs -target:winexe -platform:x86 -optimize+ -out:CzytnikOdbic.exe \
 Nie ma już instalatora. Biblioteki `BS_SDK.dll`, `libeay32.dll`, `ssleay32.dll` do paczki wypakuj
 z poprzedniego `wydania/Czytnik-odbic-pelny.zip`.
 
+**Wydanie buduj poleceniem `tests/buduj48.sh wynik.exe`**, a nie samym `mcs`. Mono ma nowsze przeciążenia
+(np. `string.Split(char, StringSplitOptions)`, `TrimEnd(char)`), których nie ma w .NET Framework 4.8 w Windows.
+Program zbudowany zwykłym `mcs` (wersja 2.9 i pierwsza 2.10) uruchamia się w Mono, a w Windows kończy się błędem
+„Nie odnaleziono metody ... String.Split(Char, StringSplitOptions)”. Skrypt pobiera biblioteki odniesienia .NET 4.8
+z nuget.org (host `api.nuget.org`) do `/tmp/ref48` i kompiluje względem nich.
 Kompilacja bez błędów i ostrzeżeń jest warunkiem wydania.
 
 Testy (logika niezależna od okien, `tests/Testy.cs`): `tests/uruchom.sh`. Wynik `WSZYSTKIE TESTY OK`
@@ -107,7 +118,7 @@ i kod wyjścia 0 są warunkiem wydania. Nowe pliki w `src/` dopisuj do obu polec
 1. Numer wersji zmienić we wszystkich miejscach: `src/Rdzen.cs` (`AssemblyVersion`, `AssemblyFileVersion`,
    `Wer.Wersja`, `Wer.Data`). Test `TestWersjaProgramuZgodnaZWer` pilnuje zgodności.
 2. Dopisać wpis na górze `WERSJE.txt`. W razie potrzeby zaktualizować `Instrukcja.pdf`.
-3. Zbudować program (sekcja „Budowa w Claude Code”), uruchomić `tests/uruchom.sh`.
+3. Zbudować program przez `tests/buduj48.sh` (sekcja „Budowa w Claude Code”), uruchomić `tests/uruchom.sh`.
 4. Przygotować pliki w folderze `wydania/`:
    - `Czytnik-odbic-vX.Y.zip` – pliki w podfolderze `Odbicia/`: `CzytnikOdbic.exe`, `WERSJE.txt`,
      `Instrukcja.pdf` (nazwa wskazuje wersję dla `najnowsza.txt`; z tej paczki aktualizują się jeszcze programy 2.9 i starsze),
