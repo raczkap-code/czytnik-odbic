@@ -73,6 +73,11 @@ mcs -target:winexe -platform:x86 -optimize+ -out:CzytnikOdbic.exe \
 Nie ma już instalatora. Biblioteki `BS_SDK.dll`, `libeay32.dll`, `ssleay32.dll` do paczki wypakuj
 z poprzedniego `wydania/Czytnik-odbic-pelny.zip`.
 
+**Wydanie buduj poleceniem `tests/buduj48.sh wynik.exe`**, a nie samym `mcs`. Mono ma nowsze przeciążenia
+(np. `string.Split(char, StringSplitOptions)`, `TrimEnd(char)`), których nie ma w .NET Framework 4.8 w Windows.
+Program zbudowany zwykłym `mcs` (wersja 2.9 i pierwsza 2.10) uruchamia się w Mono, a w Windows kończy się błędem
+„Nie odnaleziono metody ... String.Split(Char, StringSplitOptions)”. Skrypt pobiera biblioteki odniesienia .NET 4.8
+z nuget.org (host `api.nuget.org`) do `/tmp/ref48` i kompiluje względem nich.
 Kompilacja bez błędów i ostrzeżeń jest warunkiem wydania.
 
 Testy (logika niezależna od okien, `tests/Testy.cs`): `tests/uruchom.sh`. Wynik `WSZYSTKIE TESTY OK`
@@ -113,7 +118,7 @@ i kod wyjścia 0 są warunkiem wydania. Nowe pliki w `src/` dopisuj do obu polec
 1. Numer wersji zmienić we wszystkich miejscach: `src/Rdzen.cs` (`AssemblyVersion`, `AssemblyFileVersion`,
    `Wer.Wersja`, `Wer.Data`). Test `TestWersjaProgramuZgodnaZWer` pilnuje zgodności.
 2. Dopisać wpis na górze `WERSJE.txt`. W razie potrzeby zaktualizować `Instrukcja.pdf`.
-3. Zbudować program (sekcja „Budowa w Claude Code”), uruchomić `tests/uruchom.sh`.
+3. Zbudować program przez `tests/buduj48.sh` (sekcja „Budowa w Claude Code”), uruchomić `tests/uruchom.sh`.
 4. Przygotować pliki w folderze `wydania/`:
    - `Czytnik-odbic-vX.Y.zip` – pliki w podfolderze `Odbicia/`: `CzytnikOdbic.exe`, `WERSJE.txt`,
      `Instrukcja.pdf` (nazwa wskazuje wersję dla `najnowsza.txt`; z tej paczki aktualizują się jeszcze programy 2.9 i starsze),
