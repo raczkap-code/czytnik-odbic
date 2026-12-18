@@ -18,28 +18,43 @@ Jeśli antywirus blokuje program, informatyk powinien dodać folder `C:\Odbicia`
 
 ## Aktualizacje
 
-Od wersji 2.10 program nie aktualizuje się sam. Co 12 godzin czyta tylko plik
-`https://raw.githubusercontent.com/raczkap-code/czytnik-odbic/main/wydania/najnowsza.txt`
-i gdy jest nowsza wersja, pokazuje dymek oraz okno z instrukcją: pobierz tę samą paczkę
-`Czytnik-odbic-pelny.zip` i rozpakuj ją do folderu programu (z zastąpieniem plików).
+Program nie aktualizuje się sam i niczego nie pobiera. Co 12 godzin czyta tylko plik
+`https://raw.githubusercontent.com/raczkap-code/czytnik-odbic/main/wydania/aktualizacja.txt`
+(od 2.11; wersje 2.10 i starsze czytają `najnowsza.txt`) i gdy jest nowsza wersja, pokazuje dymek
+oraz okno z przyciskami „Pobierz aktualizację” i „Zainstaluj z pobranego pliku…”.
 Placówki są dodatkowo informowane e-mailem.
+
+Od 2.11 `CzytnikOdbic.exe` jest stałym plikiem startowym (`src/Start`), który się nie zmienia.
+Program to biblioteka `wersje\X.Y\CzytnikOdbic.Logika.dll`. Aktualizacja z pobranego pliku dodaje
+nowy folder wersji i uruchamia program ponownie. Jeśli nowa wersja nie wystartuje albo nie sprawdzi
+czytników w ciągu 3 uruchomień, plik startowy wraca do poprzedniej.
 
 Nowa wersja X.Y = zmiany w folderze `wydania`:
 
-- dodać `Czytnik-odbic-vX.Y.zip` (jej nazwa wskazuje wersję; starsze programy 2.9 i niższe aktualizują się z niej same),
-- podmienić `Czytnik-odbic-pelny.zip` – pełna paczka do instalacji i ręcznej aktualizacji,
-- zmienić `najnowsza.txt` – jedna linia z nazwą paczki, np. `Czytnik-odbic-v2.10.zip`.
+- dodać `Czytnik-odbic-aktualizacja-vX.Y.zip` – paczka aktualizacji bez pliku exe:
+  `CzytnikOdbic.Logika.dll`, `WERSJE.txt`, `Instrukcja.pdf`,
+- podmienić `Czytnik-odbic-pelny.zip` – pełna paczka do instalacji i aktualizacji ze starszych wersji,
+- zmienić `aktualizacja.txt` – jedna linia z nazwą paczki, np. `Czytnik-odbic-aktualizacja-v2.11.zip`.
+
+`najnowsza.txt` zostaje na `Czytnik-odbic-v2.6.zip`: czytają go programy 2.10 i starsze, a wersje
+2.6–2.9 same pobrałyby wskazaną nowszą paczkę.
 
 ## Budowa
 
-Program: C# dla .NET Framework 4.x (wbudowany w Windows 10/11), 32-bit (wymaga tego `BS_SDK.dll`).
+Program: C# dla .NET Framework 4.8 (wbudowany w Windows 10/11), 32-bit (wymaga tego `BS_SDK.dll`).
+W Windows (z folderu repozytorium):
 
 ```
-C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe /target:winexe /platform:x86 /optimize+ /out:CzytnikOdbic.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll src\Rdzen.cs src\Okna.cs src\Program.cs src\Raporty.cs src\Zegar.cs src\Siec.cs src\Aktualizacja.cs src\Potwierdzenie.cs
+set CSC=C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe
+%CSC% /target:library /platform:x86 /optimize+ /out:CzytnikOdbic.Logika.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll src\Rdzen.cs src\Okna.cs src\Program.cs src\Raporty.cs src\Zegar.cs src\Siec.cs src\Aktualizacja.cs src\Potwierdzenie.cs src\Instalator.cs src\Start\Wersje.cs
+%CSC% /target:winexe /platform:x86 /optimize+ /out:CzytnikOdbic.exe /r:System.Windows.Forms.dll src\Start\Start.cs src\Start\Wersje.cs
 ```
 
-Paczka `Czytnik-odbic-pelny.zip` zawiera `CzytnikOdbic.exe`, `BS_SDK.dll`, `libeay32.dll`, `ssleay32.dll`
-(OpenSSL 1.0.2u, 32-bit), `WERSJE.txt`, `Instrukcja.pdf` i `JAK-ZAINSTALOWAC.txt`.
+W Linuksie: `tests/buduj48.sh folder` (Mono względem bibliotek odniesienia .NET 4.8). Testy: `tests/uruchom.sh`.
+
+Paczka `Czytnik-odbic-pelny.zip` zawiera `CzytnikOdbic.exe`, `CzytnikOdbic.exe.config`,
+`wersje\X.Y\CzytnikOdbic.Logika.dll`, `BS_SDK.dll`, `libeay32.dll`, `ssleay32.dll`
+(OpenSSL 1.0.2u, 32-bit), `WERSJE.txt`, `Instrukcja.pdf` i `JAK-ZAINSTALOWAC.txt` (źródło: `paczki/`).
 
 ## Monitoring placówek
 
