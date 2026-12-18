@@ -170,6 +170,17 @@ namespace CzytnikOdbic.Testy
             Prawda(!Wersje.WProbie(f, V("2.12")), "po potwierdzeniu juz nie w probie");
             for (int i = 0; i < 10; i++) Rowne(V("2.12"), Wersje.WybierzPrzyStarcie(f), "kolejne starty " + i);
         }
+        static void TestProbaNiePotwierdzanaPrzezStaraWersje()
+        {
+            // 2.11 dziala, uzytkownik zainstalowal 2.12 i wybral "Anuluj" zamiast ponownego uruchomienia;
+            // pierwsze sprawdzenie czytnikow w 2.11 nie moze zdjac proby z 2.12
+            string f = FolderZWersjami("2.11", "2.12");
+            Wersje.ZapiszProbe(f, V("2.12"));
+            Wersje.PotwierdzWersje(f, V("2.11"));
+            Prawda(Wersje.WProbie(f, V("2.12")), "proba 2.12 zostaje");
+            Wersje.PotwierdzWersje(f, V("2.12"));
+            Prawda(!Wersje.WProbie(f, V("2.12")), "2.12 potwierdza sama siebie");
+        }
         static void TestProbaInnejWersjiUsuwana()
         {
             string f = FolderZWersjami("2.11");
@@ -235,6 +246,28 @@ namespace CzytnikOdbic.Testy
             string zip = Paczka("cos.txt=x");
             try { Instalator.Zainstaluj(zip, f, V("2.11")); Blad("brak bledu dla obcej paczki"); }
             catch (Exception e) { Prawda(e.Message.Contains("Czytnik odbić"), "zrozumialy komunikat: " + e.Message); }
+        }
+        static void TestInstalujOdrzucaUszkodzonyZip()
+        {
+            // np. przerwane pobieranie albo inny plik z koncowka .zip
+            string f = FolderZWersjami("2.11");
+            string zip = Path.Combine(f, "Czytnik-odbic-aktualizacja-v2.12.zip");
+            File.WriteAllText(zip, "to nie jest ZIP");
+            try { Instalator.Zainstaluj(zip, f, V("2.11")); Blad("brak bledu dla uszkodzonego pliku"); }
+            catch (Exception e) { Prawda(e.Message.Contains("Pobierz paczkę jeszcze raz"), "zrozumialy komunikat: " + e.Message); }
+            Rowne(V("2.11"), Wersje.Wybierz(f), "dalej 2.11");
+        }
+        static void TestInstalujOdrzucaZepsutaZawartosc()
+        {
+            // poprawny spis plikow, ale zepsute dane w srodku (blad pobierania albo dysku)
+            string f = FolderZWersjami("2.11");
+            string zip = Paczka("CzytnikOdbic.Logika.dll=" + Dll("2.12"));
+            var b = File.ReadAllBytes(zip);
+            for (int i = 80; i < Math.Min(280, b.Length / 2); i++) b[i] ^= 0x5a;   // dane pierwszego pliku (za naglowkiem)
+            File.WriteAllBytes(zip, b);
+            try { Instalator.Zainstaluj(zip, f, V("2.11")); Blad("brak bledu dla zepsutej zawartosci"); }
+            catch (Exception e) { Prawda(e.Message.Contains("Pobierz paczkę jeszcze raz"), "zrozumialy komunikat: " + e.Message); }
+            Rowne(V("2.11"), Wersje.Wybierz(f), "dalej 2.11");
         }
         static void TestInstalujOdrzucaPodrobionaBiblioteke()
         {

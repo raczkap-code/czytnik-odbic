@@ -63,6 +63,14 @@ namespace CzytnikOdbic
                 Sprzataj(folderProgramu, biezaca, nowa);
                 return nowa;
             }
+            catch (InvalidDataException)   // ZIP uszkodzony, niepelny albo to inny plik
+            {
+                throw new Exception("Plik " + Path.GetFileName(zip) + " jest uszkodzony albo nie został pobrany do końca. Pobierz paczkę jeszcze raz.");
+            }
+            catch (IOException e)   // zepsute dane w paczce (Mono) albo blad zapisu, np. antywirus blokuje folder
+            {
+                throw new Exception("Nie udało się rozpakować paczki " + Path.GetFileName(zip) + " (" + e.Message + ").\nPobierz paczkę jeszcze raz. Jeśli to się powtarza, poproś informatyka o sprawdzenie, czy antywirus nie blokuje folderu programu.");
+            }
             finally
             {
                 try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch (Exception) { }

@@ -91,7 +91,15 @@ z nuget.org (host `api.nuget.org`) do `/tmp/ref48` i kompiluje względem nich.
 Kompilacja bez błędów i ostrzeżeń jest warunkiem wydania.
 
 Testy (logika niezależna od okien, `tests/Testy.cs`): `tests/uruchom.sh`. Wynik `WSZYSTKIE TESTY OK`
-i kod wyjścia 0 są warunkiem wydania. Nowe pliki w `src/` dopisuj do `tests/buduj48.sh`,
+i kod wyjścia 0 są warunkiem wydania.
+
+Symulacja programu (`tests/symulacja.sh`, ok. 4 min; `tests/symulacja.sh pelna` dodaje sprawdzenie nowej wersji, +3 min):
+prawdziwy plik startowy uruchamia program w Mono na wirtualnym ekranie (Xvfb) z atrapą czytnika
+(`tests/symulacja/atrapa_bs_sdk.c`). Sprawdza start, wyszukanie czytnika, aktualizację z pliku, powrót z zepsutej
+wersji, powrót po 3 startach bez potwierdzenia i rozpakowanie pełnej paczki nad starą instalacją. Wynik
+`SYMULACJA OK` jest warunkiem wydania, bo właściciel zwykle nie może testować na Windows. Symulacja nie sprawdza
+SmartScreen, antywirusów, okien ani prawdziwych czytników: zmiany w tych obszarach opisz właścicielowi jako ryzyko.
+Nowe pliki w `src/` dopisuj do `tests/buduj48.sh`, `tests/symulacja.sh`,
 `tests/uruchom.sh` i poleceń `csc.exe` w README.
 
 ## Pliki
@@ -109,7 +117,7 @@ i kod wyjścia 0 są warunkiem wydania. Nowe pliki w `src/` dopisuj do `tests/bu
 | `src/Instalator.cs` | instalacja aktualizacji z pobranego pliku ZIP do `wersje\X.Y`, sprzątanie starych wersji |
 | `paczki/JAK-ZAINSTALOWAC.txt` | instrukcja w pełnej paczce |
 | `src/Potwierdzenie.cs` | potwierdzenie startu dla strażnika wersji 2.9 (`uruchomiono_ok.txt`) |
-| `tests/` | testy logiki bez okien (`tests/uruchom.sh`) |
+| `tests/` | testy logiki bez okien (`tests/uruchom.sh`), budowa wydania (`tests/buduj48.sh`), symulacja programu (`tests/symulacja.sh`) |
 | `src/Raporty.cs` | raporty stanu do arkusza monitoringu Google (bez odbić i numerów kart) |
 | `monitoring/Monitoring-Kod.gs` | Google Apps Script arkusza monitoringu |
 | `WERSJE.txt` | historia zmian, którą widzą użytkownicy |
@@ -132,14 +140,16 @@ i kod wyjścia 0 są warunkiem wydania. Nowe pliki w `src/` dopisuj do `tests/bu
 1. Numer wersji zmienić we wszystkich miejscach: `src/Rdzen.cs` (`AssemblyVersion`, `AssemblyFileVersion`,
    `Wer.Wersja`, `Wer.Data`). Test `TestWersjaProgramuZgodnaZWer` pilnuje zgodności.
 2. Dopisać wpis na górze `WERSJE.txt`. W razie potrzeby zaktualizować `Instrukcja.pdf`.
-3. Zbudować program przez `tests/buduj48.sh` (sekcja „Budowa w Claude Code”), uruchomić `tests/uruchom.sh`.
-4. Przygotować pliki w folderze `wydania/`:
+3. Zbudować program przez `tests/buduj48.sh` (sekcja „Budowa w Claude Code”), uruchomić `tests/uruchom.sh`
+   i `tests/symulacja.sh`.
+4. Przygotować pliki w folderze `wydania/` poleceniem `tests/paczki.sh wydania` (buduje obie paczki, sprawdza
+   zgodność z .NET 4.8 i bierze biblioteki czytnika z pełnej paczki na `main`):
    - `Czytnik-odbic-aktualizacja-vX.Y.zip` – bez podfolderu i **bez pliku exe**: `CzytnikOdbic.Logika.dll`,
      `WERSJE.txt`, `Instrukcja.pdf`,
    - `Czytnik-odbic-pelny.zip` – bez podfolderu: `CzytnikOdbic.exe`, `CzytnikOdbic.exe.config`,
      `wersje/X.Y/CzytnikOdbic.Logika.dll`, 3 biblioteki DLL (z poprzedniej pełnej paczki), `WERSJE.txt`,
-     `Instrukcja.pdf`, `JAK-ZAINSTALOWAC.txt` (z `paczki/`). Plik startowy ma być taki sam jak w poprzedniej paczce,
-     chyba że świadomie go zmieniamy,
+     `Instrukcja.pdf`, `JAK-ZAINSTALOWAC.txt` (z `paczki/`). Plik startowy `paczki.sh` bierze bajt w bajt z poprzedniej paczki (zaufanie antywirusów),
+     chyba że świadomie go zmieniamy (`NOWY_START=1`),
    - nie robić już `Czytnik-odbic-vX.Y.zip` i nie zmieniać `najnowsza.txt` (zostaje `Czytnik-odbic-v2.6.zip`),
    - `aktualizacja.txt` z nazwą nowej paczki aktualizacji – zmienić **na końcu**, bo ta zmiana wywołuje dymek w placówkach.
 5. Sprawdzić: numer w nazwie paczki = wersja biblioteki, paczki dają się otworzyć, a każde odwołanie w exe i bibliotece

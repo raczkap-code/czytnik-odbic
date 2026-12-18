@@ -135,6 +135,10 @@ namespace CzytnikOdbic.Start
         // Wywoluje program po pierwszym udanym sprawdzeniu czytnikow: nowa wersja dziala.
         public static void Potwierdz(string folder) { UsunProbe(folder); }
 
+        // To samo, ale tylko gdy na probie jest wersja v (dzialajaca). Starsza wersja nie zdejmie proby nowszej,
+        // zainstalowanej bez ponownego uruchomienia.
+        public static void PotwierdzWersje(string folder, Version v) { if (WProbie(folder, v)) UsunProbe(folder); }
+
         // Wywoluje plik startowy: wybiera wersje i liczy starty wersji na probie.
         // Po MaxProb startach bez potwierdzenia odrzuca ja i wybiera poprzednia.
         public static Version WybierzPrzyStarcie(string folder)

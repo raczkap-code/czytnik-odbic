@@ -683,7 +683,7 @@ namespace CzytnikOdbic
                 {
                     // nowa wersja zainstalowana z pliku dziala - plik startowy nie wroci do poprzedniej
                     potwierdzonoNowaWersje = true;
-                    try { Start.Wersje.Potwierdz(Wer.Folder); } catch (Exception e) { Dziennik.Log("Nie moge potwierdzic nowej wersji: " + e.Message); }
+                    try { Start.Wersje.PotwierdzWersje(Wer.Folder, Version.Parse(Wer.Wersja)); } catch (Exception e) { Dziennik.Log("Nie moge potwierdzic nowej wersji: " + e.Message); }
                 }
                 if (Program.PoAktualizacji && !potwierdzonoStart)
                 {
